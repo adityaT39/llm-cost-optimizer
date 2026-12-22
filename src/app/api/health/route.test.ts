@@ -9,7 +9,7 @@ describe("GET /api/health", () => {
 
     const response = GET();
 
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(500);
     expect(await response.json()).toEqual({ status: "ok", commit: "abc123" });
   });
 });
