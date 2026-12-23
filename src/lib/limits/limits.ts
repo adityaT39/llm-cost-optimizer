@@ -15,6 +15,8 @@ export const LIMITS = {
   intakePerDay: { max: 80, windowSeconds: DAY },
   /** Forms sent by one visitor. */
   leadsPerVisitor: { max: 5, windowSeconds: HOUR },
+  /** Public links made by one visitor without a form. */
+  reportsPerVisitor: { max: 20, windowSeconds: HOUR },
   /** Emails to one address, so nobody can use us to flood an inbox. */
   emailsPerAddress: { max: 3, windowSeconds: DAY },
 } as const;

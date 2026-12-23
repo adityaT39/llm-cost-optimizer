@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { MAX_LINES, workloadLineSchema } from "../workload/schema";
+import {
+  failedSaveSchema,
+  reportPathSchema,
+  workloadSchema,
+} from "../reports/contract";
 
 /** What the browser and /api/leads agree on. */
 
@@ -38,7 +42,7 @@ export const leadRequestSchema = z.object({
     .optional(),
   role: z.enum(ROLES).optional(),
   spendBand: z.enum(SPEND_BANDS).optional(),
-  workload: z.array(workloadLineSchema).min(1).max(MAX_LINES),
+  workload: workloadSchema,
 });
 
 export type LeadRequest = z.infer<typeof leadRequestSchema>;
@@ -54,25 +58,13 @@ export const EMAIL_OUTCOMES = [
 
 export type EmailOutcome = (typeof EMAIL_OUTCOMES)[number];
 
-export const LEAD_FAILURES = [
-  /** No database is set up, so nothing can be saved. */
-  "off",
-  "invalid",
-  /** This visitor sent too many forms. */
-  "limited",
-  "failed",
-] as const;
-
-export type LeadFailure = (typeof LEAD_FAILURES)[number];
-
 export const leadResultSchema = z.discriminatedUnion("ok", [
   z.object({
     ok: z.literal(true),
-    /** The path of the saved report, such as "/r/abc". */
-    reportPath: z.string().startsWith("/r/"),
+    reportPath: reportPathSchema,
     email: z.enum(EMAIL_OUTCOMES),
   }),
-  z.object({ ok: z.literal(false), failure: z.enum(LEAD_FAILURES) }),
+  failedSaveSchema,
 ]);
 
 export type LeadResult = z.infer<typeof leadResultSchema>;

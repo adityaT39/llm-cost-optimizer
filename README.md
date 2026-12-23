@@ -36,6 +36,7 @@ On Vercel, each production build updates the database before it builds the app.
 | AI calls from the whole site   | 80 a day         | The AI stops until midnight UTC. The form still works |
 | Length of a description        | 1,000 characters | The box says how much to cut                          |
 | Contact forms from one visitor | 5 an hour        | The visitor is asked to try again later               |
+| Public links from one visitor  | 20 an hour       | The visitor is asked to try again later               |
 | Emails to one address          | 3 a day          | The report is saved, and its link is shown on screen  |
 
 - **Spend:** 80 of the largest possible AI calls cost less than $1, and a test

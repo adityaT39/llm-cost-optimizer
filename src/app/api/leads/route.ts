@@ -5,7 +5,6 @@ import { optimise } from "@/lib/engine/optimise";
 import type { Report } from "@/lib/engine/types";
 import {
   type EmailOutcome,
-  type LeadFailure,
   type LeadRequest,
   leadRequestSchema,
   type LeadResult,
@@ -14,14 +13,8 @@ import { saveLead } from "@/lib/leads/save-lead";
 import { sendEmail, writeEmail } from "@/lib/leads/send-email";
 import { countUse } from "@/lib/limits/limits";
 import { getVisitor } from "@/lib/limits/visitor";
+import { SAVE_FAILURE_STATUS, type SaveFailure } from "@/lib/reports/contract";
 import { getSiteUrl } from "@/lib/site-url";
-
-const STATUS: Record<LeadFailure, number> = {
-  off: 503,
-  invalid: 400,
-  limited: 429,
-  failed: 500,
-};
 
 /** Emails the link if this address may still get one today. */
 async function emailLink(
@@ -46,8 +39,12 @@ async function emailLink(
 /** Saves a report with the visitor's contact details, and emails them its link. */
 export async function POST(request: Request) {
   const respond = startRequest("lead");
-  const fail = (failure: LeadFailure, detail: string) =>
-    respond<LeadResult>({ ok: false, failure }, STATUS[failure], detail);
+  const fail = (failure: SaveFailure, detail: string) =>
+    respond<LeadResult>(
+      { ok: false, failure },
+      SAVE_FAILURE_STATUS[failure],
+      detail,
+    );
 
   const lead = leadRequestSchema.safeParse(await readJson(request));
   if (!lead.success) return fail("invalid", "broke the schema or not JSON");
