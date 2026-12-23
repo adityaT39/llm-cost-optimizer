@@ -21,7 +21,17 @@ export function formatTokenPrice(dollars: number): string {
   });
 }
 
-export const formatCount = (value: number) => value.toLocaleString("en-US");
+/** 1 request, 40,000 requests. */
+export const formatCount = (value: number, noun: string) =>
+  `${value.toLocaleString("en-US")} ${noun}${value === 1 ? "" : "s"}`;
+
+/** Turns 2027-01-14 into 14 January 2027. */
+export const formatDate = (isoDate: string) =>
+  new Date(isoDate).toLocaleDateString("en-GB", {
+    dateStyle: "long",
+    timeZone: "UTC",
+  });
 
 /** Rounds down, so a saving is never overstated: 99.6% shows as 99%. */
-export const formatPercent = (share: number) => `${Math.floor(share * 100)}%`;
+export const formatPercent = (share: number) =>
+  share > 0 && share < 0.01 ? "under 1%" : `${Math.floor(share * 100)}%`;

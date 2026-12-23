@@ -1,3 +1,4 @@
+import { formatDate, formatMoney } from "../format";
 import { getTier, meetsTier, TASKS } from "../catalog/tiers";
 import { type Model, PROVIDERS } from "../catalog/types";
 import { REQUIRED_TIER, SMALLEST_SAVING_WORTH_A_CHANGE } from "./assumptions";
@@ -5,11 +6,13 @@ import type {
   AppliedLever,
   Lever,
   LineResult,
+  ModelOption,
   ServingPlan,
   WorkloadLine,
 } from "./types";
 
-const percent = (share: number) => `${Math.round(share * 100)}%`;
+/** Shows the share as typed, such as 0.4%, without floating-point noise. */
+const percent = (share: number) => `${Number((share * 100).toFixed(2))}%`;
 
 const taskName = (line: WorkloadLine) =>
   // Keeps acronyms such as "RAG" in capitals.
@@ -64,15 +67,11 @@ function explainBatch(line: WorkloadLine, models: Model[]): string {
 
 /** The reason for the change that saves the most, or why nothing should change. */
 export function explainLine(
-  line: WorkloadLine,
   currentModel: Model,
   levers: AppliedLever[],
 ): string {
   if (levers.length === 0) {
-    const tier = getTier(currentModel.id, line.task);
-    return tier && meetsTier(tier, REQUIRED_TIER[line.requirement])
-      ? `${currentModel.name} is already the cheapest way we know to do this work at the quality you need.`
-      : `${currentModel.name} costs less than every model we rate well enough for this work, so switching would not save money.`;
+    return `Keep ${currentModel.name}. No single change to this workload would save ${formatMoney(SMALLEST_SAVING_WORTH_A_CHANGE)} or more a month.`;
   }
   return levers.reduce((best, lever) =>
     lever.monthlySavings > best.monthlySavings ? lever : best,
@@ -82,18 +81,50 @@ export function explainLine(
 /** Why the recommended model isn't the cheapest option listed, or null if it is. */
 export function explainCheaperOption({
   options,
-  plan,
-}: Pick<LineResult, "options" | "plan">): string | null {
+  optimisedMonthlyCost,
+}: Pick<LineResult, "options" | "optimisedMonthlyCost">): string | null {
   const recommended = options.find(({ isRecommended }) => isRecommended);
-  if (!recommended) return null;
+  const cheapest = Math.min(...options.map(({ monthlyCost }) => monthlyCost));
+  if (!recommended || recommended.monthlyCost <= cheapest) return null;
 
-  const isCheapest = options.every(
-    ({ monthlyCost }) => monthlyCost >= recommended.monthlyCost,
+  return optimisedMonthlyCost <= cheapest
+    ? `Another option looks cheaper here, but routing brings the recommended plan down to ${formatMoney(optimisedMonthlyCost)} a month.`
+    : `Another option costs ${formatMoney(optimisedMonthlyCost - cheapest)} a month less than our recommendation, which is too little to be worth a bigger change.`;
+}
+
+/** Problems with staying on the current model that its price doesn't show. */
+export function explainWarnings(
+  line: WorkloadLine,
+  currentModel: Model,
+  plan: ServingPlan,
+  options: ModelOption[],
+): string[] {
+  if (plan.model.id !== currentModel.id) return [];
+
+  const { name, shutsDownOn } = currentModel;
+  const tier = getTier(currentModel.id, line.task);
+  const required = REQUIRED_TIER[line.requirement];
+  const cheapest = options.reduce((best, option) =>
+    option.monthlyCost < best.monthlyCost ? option : best,
   );
-  if (isCheapest) return null;
-  return plan.routing
-    ? "Another option looks cheaper here, but we also recommend routing easy requests, which brings the cost of the recommended model down."
-    : `Another option is cheaper by less than $${SMALLEST_SAVING_WORTH_A_CHANGE} a month, so we recommend the smaller change.`;
+  const replacement = `${cheapest.model.name} is the cheapest model that does, at ${formatMoney(cheapest.monthlyCost)} a month.`;
+
+  const warnings: string[] = [];
+  if (shutsDownOn) {
+    warnings.push(
+      `${name} shuts down on ${formatDate(shutsDownOn)}, so plan to move before then.`,
+    );
+  }
+  if (tier === null) {
+    warnings.push(
+      `We have no quality rating for ${name}, so we can't say if it meets your requirement. ${replacement}`,
+    );
+  } else if (!meetsTier(tier, required)) {
+    warnings.push(
+      `We rate ${name} ${tier} for ${taskName(line)}, which is below the quality you asked for. ${replacement}`,
+    );
+  }
+  return warnings;
 }
 
 /** What the user gives up, or has to do, to use this model. */

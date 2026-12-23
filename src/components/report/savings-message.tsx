@@ -21,7 +21,7 @@ export function SavingsMessage({ report }: { report: Report }) {
           </h2>
           <p className="mt-2 max-w-2xl text-muted">
             {report.monthlySavings === 0
-              ? "We couldn't find a cheaper way to do this work at the quality you need. Keep what you have."
+              ? "We couldn't find a change worth making, so we suggest keeping what you have."
               : `We found less than ${formatMoney(LOW_SAVINGS_BELOW)} a month. That may not be worth the time it takes to switch and test.`}
           </p>
         </section>

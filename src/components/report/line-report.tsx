@@ -13,7 +13,7 @@ export function LineReport({
   result: LineResult;
   number: number;
 }) {
-  const { line, currentModel, levers } = result;
+  const { line, currentModel, levers, warnings } = result;
 
   return (
     <section className="flex flex-col gap-6 rounded-2xl border border-line bg-surface p-5 sm:p-8">
@@ -22,9 +22,9 @@ export function LineReport({
           Workload {number}: {TASKS[line.task]}
         </h2>
         <p className="mt-1 text-muted">
-          {formatCount(line.requestsPerMonth)} requests a month,{" "}
-          {formatCount(line.inputTokens)} tokens in and{" "}
-          {formatCount(line.outputTokens)} out.{" "}
+          {formatCount(line.requestsPerMonth, "request")} a month,{" "}
+          {formatCount(line.inputTokens, "token")} in and{" "}
+          {formatCount(line.outputTokens, "token")} out.{" "}
           {REQUIREMENTS[line.requirement].label}.
         </p>
       </div>
@@ -59,6 +59,16 @@ export function LineReport({
           </details>
         )}
       </div>
+
+      {warnings.length > 0 && (
+        <ul className="flex flex-col gap-2 rounded-lg border border-danger p-4">
+          {warnings.map((warning) => (
+            <li key={warning}>
+              <strong className="text-danger">Check this:</strong> {warning}
+            </li>
+          ))}
+        </ul>
+      )}
 
       <ModelOptions result={result} />
     </section>

@@ -68,6 +68,8 @@ export interface LineResult {
   options: ModelOption[];
   /** One sentence on why this change is recommended. */
   reason: string;
+  /** What the user should know before keeping their current model. Often empty. */
+  warnings: string[];
 }
 
 export type SavingsLevel = "low" | "medium" | "high";

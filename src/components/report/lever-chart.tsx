@@ -25,8 +25,8 @@ function getBars(report: Report): Bar[] {
       name: LEVER_NAMES[lever],
       amount: saving > 0 ? `−${formatMoney(saving)}` : formatMoney(0),
       note:
-        saving === 0 && alone >= 1
-          ? `Would save ${formatMoney(alone)} as your only change, but adds nothing after the others`
+        saving === 0 && alone > 0
+          ? `Would save ${formatMoney(alone)} as your only change, but little or nothing on top of the others`
           : undefined,
       start: Math.max(0, remaining / today),
       length: saving / today,
@@ -90,7 +90,9 @@ export function LeverChart({ report }: { report: Report }) {
       <p className="mt-6 border-t border-line pt-4 text-sm text-muted">
         We apply the changes in this order and price each one on top of the
         last, so no saving is counted twice. The model comes first because
-        caching and batch prices belong to a model.
+        caching and batch prices belong to a model. Routing then decides which
+        requests stay on it. Caching and batch come last because they only
+        change the price of the traffic left on each model.
       </p>
     </section>
   );

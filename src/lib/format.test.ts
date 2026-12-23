@@ -19,4 +19,5 @@ it("keeps every digit of a published token price", () => {
 
 it("never rounds a saving up to 100%", () => {
   expect(formatPercent(0.996)).toBe("99%");
+  expect(formatPercent(0.004)).toBe("under 1%");
 });
