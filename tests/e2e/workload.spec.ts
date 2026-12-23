@@ -1,13 +1,8 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { expectNoAccessibilityViolations } from "./helpers";
 
 const modelSelect = (page: Page) =>
   page.getByLabel("Provider and model you use today");
-
-const expectNoAccessibilityViolations = async (page: Page) => {
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(violations).toEqual([]);
-};
 
 async function fillLine(
   page: Page,

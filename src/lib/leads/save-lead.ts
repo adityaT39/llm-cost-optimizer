@@ -1,5 +1,5 @@
-import { randomBytes } from "node:crypto";
 import { getDatabase } from "../db/client";
+import { createReportId } from "../reports/save-report";
 import type { LeadRequest } from "./contract";
 
 /** Saves the report and the contact details together, and returns the report's ID. */
@@ -7,8 +7,7 @@ export async function saveLead(
   lead: LeadRequest,
   monthlySavings: number,
 ): Promise<string> {
-  // Anyone with the link can open the report, so the ID must be impossible to guess.
-  const reportId = randomBytes(12).toString("base64url");
+  const reportId = createReportId();
   await getDatabase().query(
     `with report as (
        insert into reports (id, workload) values ($1, $2) returning id

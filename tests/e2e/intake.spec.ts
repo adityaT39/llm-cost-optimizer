@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { expectNoAccessibilityViolations } from "./helpers";
 
 // The server's answers are faked here, so these tests need no key and cost nothing.
 const answerWith = (page: Page, status: number, body: unknown) =>
@@ -36,8 +36,7 @@ test("a description fills in the form, for the user to check first", async ({
   await expect(page.getByLabel("Requests per month")).toHaveValue("40,000");
   await expect(page.getByText("Guessed", { exact: true })).toHaveCount(2);
 
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(violations).toEqual([]);
+  await expectNoAccessibilityViolations(page);
 });
 
 test("a guess stops being marked once the user changes it", async ({

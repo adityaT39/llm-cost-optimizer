@@ -1,35 +1,15 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import {
+  becomeNewVisitor,
+  expectNoAccessibilityViolations,
+  openExampleReport,
+} from "./helpers";
 
 // These tests save real rows, so they only run where the database is disposable.
 test.skip(Boolean(process.env.BASE_URL), "Never fills a live database");
-
-test.beforeEach(async ({ context }) => {
-  // Each test is a new visitor, so they don't use up each other's limits.
-  const part = () => Math.floor(Math.random() * 256);
-  await context.setExtraHTTPHeaders({
-    "x-forwarded-for": `10.${part()}.${part()}.${part()}`,
-  });
-});
+test.beforeEach(({ context }) => becomeNewVisitor(context));
 
 const uniqueEmail = () => `jo-${crypto.randomUUID()}@example.com`;
-
-const expectNoAccessibilityViolations = async (page: Page) => {
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(violations).toEqual([]);
-};
-
-async function openExampleReport(page: Page, requests?: string) {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Fill in an example" }).click();
-  if (requests) {
-    for (const field of await page.getByLabel("Requests per month").all()) {
-      await field.fill(requests);
-    }
-  }
-  await page.getByRole("button", { name: "Show my savings" }).click();
-  await expect(page).toHaveURL("/results");
-}
 
 test("a saved report opens from its own link, without contact details", async ({
   page,

@@ -1,5 +1,6 @@
 import type { Report } from "@/lib/engine/types";
 import { SaveReport } from "@/components/leads/save-report";
+import { ShareReport } from "@/components/share/share-report";
 import { toWorkload } from "@/lib/engine/to-workload";
 import { Assumptions } from "./assumptions";
 import { Headline } from "./headline";
@@ -21,6 +22,7 @@ export function ReportView({
   return (
     <div className="flex flex-col gap-6">
       <Headline report={report} />
+      {isOwner && <ShareReport report={report} />}
       <SavingsMessage report={report} isOwner={isOwner} />
       <LeverChart report={report} />
       {report.lines.map((result, index) => (

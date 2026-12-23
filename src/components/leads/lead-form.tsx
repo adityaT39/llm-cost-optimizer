@@ -8,7 +8,6 @@ import type { WorkloadLine } from "@/lib/engine/types";
 import {
   type EmailOutcome,
   emailSchema,
-  type LeadFailure,
   type LeadKind,
   type LeadRequest,
   type LeadResult,
@@ -17,8 +16,9 @@ import {
   SPEND_BANDS,
 } from "@/lib/leads/contract";
 import { requestLead } from "@/lib/leads/request-lead";
+import type { SaveFailure } from "@/lib/reports/contract";
 
-const FAILURE_MESSAGES: Record<LeadFailure, string> = {
+const FAILURE_MESSAGES: Record<SaveFailure, string> = {
   off: "Saving is turned off right now. Your report stays in this browser.",
   invalid: "Something in the form isn't right. Check it and try again.",
   limited: "You've sent this form too many times. Try again in an hour.",
@@ -39,7 +39,7 @@ type SavedLead = Extract<LeadResult, { ok: true }>;
 
 type Status =
   | { name: "idle" | "sending" }
-  | { name: "error"; failure: LeadFailure }
+  | { name: "error"; failure: SaveFailure }
   | { name: "saved"; lead: SavedLead };
 
 /** Asks for an email address, and saves the report with it. */
