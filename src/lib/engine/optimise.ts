@@ -279,6 +279,9 @@ export function optimise(workload: WorkloadLine[]): Report {
           .map((lever) => lever.monthlySavings),
       ),
     ),
+    savingsOnItsOwn: byLever((lever) =>
+      sum(lines.map((line) => line.savingsOnItsOwn[lever])),
+    ),
     committedCapacityMonthlySavings: optimisedMonthlyCost * COMMITTED_DISCOUNT,
     savingsLevel: savingsLevel(monthlySavings),
   };

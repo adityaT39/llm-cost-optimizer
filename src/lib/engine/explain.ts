@@ -1,13 +1,36 @@
 import { getTier, meetsTier, TASKS } from "../catalog/tiers";
 import { type Model, PROVIDERS } from "../catalog/types";
-import { REQUIRED_TIER } from "./assumptions";
-import type { AppliedLever, Lever, ServingPlan, WorkloadLine } from "./types";
+import { REQUIRED_TIER, SMALLEST_SAVING_WORTH_A_CHANGE } from "./assumptions";
+import type {
+  AppliedLever,
+  Lever,
+  LineResult,
+  ServingPlan,
+  WorkloadLine,
+} from "./types";
 
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 
 const taskName = (line: WorkloadLine) =>
   // Keeps acronyms such as "RAG" in capitals.
   TASKS[line.task].replace(/^[A-Z](?=[a-z])/, (letter) => letter.toLowerCase());
+
+/** The recommended change in a few words, such as "Switch to X and use batch prices". */
+export function describePlan(
+  { model, routing, caching, batch }: ServingPlan,
+  currentModel: Model,
+): string {
+  const steps = [
+    model.id !== currentModel.id && `switch to ${model.name}`,
+    routing && `send easy requests to ${routing.model.name}`,
+    caching && "cache the repeated input",
+    batch && "use batch prices for work that can wait",
+  ].filter((step) => typeof step === "string");
+  if (steps.length === 0) return `Keep ${currentModel.name}`;
+
+  const sentence = new Intl.ListFormat("en-US").format(steps);
+  return sentence[0].toUpperCase() + sentence.slice(1);
+}
 
 /** One sentence on what a lever changes in the recommended plan, and why it saves money. */
 export function explainLever(
@@ -54,6 +77,23 @@ export function explainLine(
   return levers.reduce((best, lever) =>
     lever.monthlySavings > best.monthlySavings ? lever : best,
   ).reason;
+}
+
+/** Why the recommended model isn't the cheapest option listed, or null if it is. */
+export function explainCheaperOption({
+  options,
+  plan,
+}: Pick<LineResult, "options" | "plan">): string | null {
+  const recommended = options.find(({ isRecommended }) => isRecommended);
+  if (!recommended) return null;
+
+  const isCheapest = options.every(
+    ({ monthlyCost }) => monthlyCost >= recommended.monthlyCost,
+  );
+  if (isCheapest) return null;
+  return plan.routing
+    ? "Another option looks cheaper here, but we also recommend routing easy requests, which brings the cost of the recommended model down."
+    : `Another option is cheaper by less than $${SMALLEST_SAVING_WORTH_A_CHANGE} a month, so we recommend the smaller change.`;
 }
 
 /** What the user gives up, or has to do, to use this model. */

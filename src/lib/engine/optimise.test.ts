@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MODELS } from "../catalog/models";
 import { getTier, TASKS, type TaskType } from "../catalog/tiers";
 import { cacheHitRate } from "./cost";
+import { describePlan, explainCheaperOption } from "./explain";
 import { optimise, optimiseLine } from "./optimise";
 import type { WorkloadLine } from "./types";
 
@@ -333,5 +334,47 @@ describe("report", () => {
 
   it("handles an empty workload", () => {
     expect(optimise([]).monthlySavings).toBe(0);
+  });
+});
+
+describe("describePlan", () => {
+  const describeLine = (line: WorkloadLine) => {
+    const { plan, currentModel } = optimiseLine(line);
+    return describePlan(plan, currentModel);
+  };
+
+  it("says to keep the model when nothing would save money", () => {
+    expect(describeLine(lineWith())).toBe("Keep Claude Sonnet 5.6");
+  });
+
+  it("lists every change", () => {
+    expect(
+      describeLine(lineWith({ repeatedPrefixShare: 0.6, canWaitShare: 0.5 })),
+    ).toBe(
+      "Cache the repeated input and use batch prices for work that can wait",
+    );
+  });
+});
+
+describe("explainCheaperOption", () => {
+  it("explains a tie that went to the smaller change", () => {
+    // At batch prices Haiku costs $7.50 and Mistral 5 Nano $7.20.
+    const result = optimiseLine(
+      lineWith({
+        requestsPerMonth: 200_000,
+        inputTokens: 600,
+        outputTokens: 30,
+        task: "extraction",
+        requirement: "cheapest",
+        canWaitShare: 1,
+      }),
+    );
+
+    expect(result.plan.model.id).toBe("claude-haiku-5.5");
+    expect(explainCheaperOption(result)).toContain("less than $1 a month");
+  });
+
+  it("says nothing when the recommended model is the cheapest option", () => {
+    expect(explainCheaperOption(optimiseLine(lineWith()))).toBeNull();
   });
 });
