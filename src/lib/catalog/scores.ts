@@ -161,6 +161,7 @@ export const SCORES: Readonly<Record<string, Scores>> = {
   },
   "deepseek-v4-pro": {
     url: "https://artificialanalysis.ai/models/deepseek-v4-pro",
+    arenaText: 1459,
     longContext: 80.3,
     nonHallucination: 5.9,
     terminalBench4: 14.1,

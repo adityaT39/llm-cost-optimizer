@@ -51,7 +51,7 @@ A model also needs an Intelligence Index of 50 to be frontier and 30 to be stron
 
 ## Evidence
 
-Scores were read on 2026-12-23. Each model name links to the Artificial Analysis page that holds its scores. Arena scores come from the [Arena text leaderboard](https://arena.ai/leaderboard/text). The benchmarks are described in the [Artificial Analysis methodology](https://artificialanalysis.ai/methodology/intelligence-benchmarking). A dash means no score was published.
+Scores were read on 2026-12-23. Each model name links to the Artificial Analysis page that holds its scores. Arena scores come from the [Arena text leaderboard](https://arena.ai/leaderboard/text). DeepSeek V4 Pro's comes from the "On the frontier" table on the same site. The benchmarks are described in the [Artificial Analysis methodology](https://artificialanalysis.ai/methodology/intelligence-benchmarking). A dash means no score was published.
 
 | Model | Intelligence Index | Arena text | GDP.pdf % | AA-LCR % | Non-hallucination % | Terminal-Bench 4.1 % | Terminal-Bench 2.1 % | AutomationBench % |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -70,7 +70,7 @@ Scores were read on 2026-12-23. Each model name links to the Artificial Analysis
 | [Mistral Large 4](https://artificialanalysis.ai/models/mistral-large-4) | 24 | — | 32.2 | — | 71.8 | 24.7 | — | 58.8 |
 | [Mistral 5 Flash](https://artificialanalysis.ai/models/mistral-5-0-flash) | 37 | — | 47.8 | — | 54.9 | 44.4 | — | 79.3 |
 | [Mistral 5 Nano](https://artificialanalysis.ai/models/mistral-5-0-nano) | 33 | — | 45.6 | — | 82.37 | 32.8 | — | 75.2 |
-| [DeepSeek V4 Pro](https://artificialanalysis.ai/models/deepseek-v4-pro) | — | — | — | 80.3 | 5.9 | 14.1 | 78.7 | 52.7 |
+| [DeepSeek V4 Pro](https://artificialanalysis.ai/models/deepseek-v4-pro) | — | 1459 | — | 80.3 | 5.9 | 14.1 | 78.7 | 52.7 |
 | [DeepSeek V4.1 Flash](https://artificialanalysis.ai/models/deepseek-v4-1-flash) | 38 | — | 38.8 | — | 35.82 | 53 | — | 75.8 |
 | [Muse Spark Open](https://artificialanalysis.ai/models/muse-spark-open) | — | — | 29.2 | 78.3 | 72 | 8.1 | 76.4 | 41.3 |
 | [Muse Glimmer 30B](https://artificialanalysis.ai/models/muse-glimmer) | 6 | — | 18.8 | 83.3 | 16.43 | 0.5 | 51.7 | 7.1 |
@@ -81,7 +81,7 @@ Scores were read on 2026-12-23. Each model name links to the Artificial Analysis
 - **The cutoffs are ours.** We set them after reading the scores, at points where the models separate. GPT-6.2 Sol passes the coding cutoff by 0.1 points, and Claude Sonnet 5.6 misses the extraction one by 0.8.
 - **Some benchmarks are stand-ins.** No public benchmark covers classification, extraction, summarisation or RAG for all of these models. GDP.pdf tests harder document work, so it may understate small models on simple labelling.
 - **Non-hallucination is also a stand-in for RAG.** It asks questions without giving the model documents to read.
-- **Most scores use high reasoning settings.** Results at default settings are often lower, and high settings use more output tokens.
+- **Most scores use high reasoning settings.** Results at default settings are often lower, and high settings use more output tokens. The Qwen3.5 9B scores are for its reasoning variant.
 - **Missing scores count against a model.** Gemini 3.5 Flash-Lite, DeepSeek V4 Pro, Muse Spark Open and Qwen3.5 9B have no published index, so they stay at basic or below.
 - **Mistral Large 4 ranks below the smaller Mistral 5 models.** It is an older generation, and its scores are lower.
 - **Older models have no tier.** They can be chosen as the current model but are never recommended.
