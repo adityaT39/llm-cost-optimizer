@@ -62,6 +62,22 @@ test("a saved report opens from its own link, without contact details", async ({
   await expectNoAccessibilityViolations(stranger);
 });
 
+test("editing the numbers clears the link to the old report", async ({
+  page,
+}) => {
+  await openExampleReport(page);
+  await page.locator("#report-email").fill(uniqueEmail());
+  await page.getByRole("button", { name: "Email me this report" }).click();
+  await expect(page.getByText("Your report is saved.")).toBeVisible();
+
+  await page.getByRole("link", { name: "Edit your numbers" }).click();
+  await page.getByLabel("Requests per month").first().fill("9,000,000");
+  await page.getByRole("button", { name: "Show my savings" }).click();
+
+  await expect(page.locator("#report-email")).toBeVisible();
+  await expect(page.getByRole("link", { name: /\/r\// })).toHaveCount(0);
+});
+
 test("high savings offer a call", async ({ page }) => {
   await openExampleReport(page, "5,000,000");
   await page.getByRole("button", { name: "Book a call" }).click();
