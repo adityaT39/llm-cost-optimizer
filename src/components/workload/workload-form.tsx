@@ -3,23 +3,27 @@
 import { useRouter } from "next/navigation";
 import { type SubmitEvent, useRef, useState } from "react";
 import { buttonStyles } from "@/components/button-styles";
+import { IntakeBox } from "@/components/intake/intake-box";
 import { EMPTY_LINE, EXAMPLE_WORKLOAD } from "@/lib/workload/drafts";
 import {
-  type LineDraft,
   type LineErrors,
   type LineField,
   MAX_LINES,
   parseLine,
+  type SavedLine,
 } from "@/lib/workload/schema";
 import { workloadStore } from "@/lib/workload/storage";
 import { fieldId, LineFields } from "./line-fields";
 import { useWorkload } from "./use-workload";
 
-const findErrors = (drafts: LineDraft[]): LineErrors[] =>
+const findErrors = (drafts: SavedLine[]): LineErrors[] =>
   drafts.map((draft) => {
     const result = parseLine(draft);
     return result.ok ? {} : result.errors;
   });
+
+const isEmptyForm = (drafts: SavedLine[]) =>
+  JSON.stringify(drafts) === JSON.stringify([EMPTY_LINE]);
 
 function focusFirstError(errors: LineErrors[]) {
   const line = errors.findIndex((lineErrors) => Object.keys(lineErrors).length);
@@ -33,11 +37,13 @@ export function WorkloadForm() {
   const drafts = savedDrafts ?? [EMPTY_LINE];
   // Errors stay hidden until the first attempt, then update as the user types.
   const [showErrors, setShowErrors] = useState(false);
-  const [clearedDrafts, setClearedDrafts] = useState<LineDraft[] | null>(null);
+  const [previousDrafts, setPreviousDrafts] = useState<SavedLine[] | null>(
+    null,
+  );
   const addButton = useRef<HTMLButtonElement>(null);
 
   const errors = findErrors(drafts);
-  const isUntouched = JSON.stringify(drafts) === JSON.stringify([EMPTY_LINE]);
+  const isUntouched = isEmptyForm(drafts);
   const errorCount = errors.flatMap((line) => Object.keys(line)).length;
 
   function handleSubmit(event: SubmitEvent) {
@@ -50,9 +56,17 @@ export function WorkloadForm() {
     focusFirstError(errors);
   }
 
-  function replaceWith(next: LineDraft[]) {
+  function replaceWith(next: SavedLine[]) {
     workloadStore.set(next);
     setShowErrors(false);
+  }
+
+  /** Swaps every line at once, and lets the user take that back. */
+  function replaceAll(next: SavedLine[]) {
+    // Read fresh, because the user may have typed while the AI was working.
+    const current = workloadStore.get();
+    setPreviousDrafts(isEmptyForm(current) ? null : current);
+    replaceWith(next);
   }
 
   function removeLine(index: number) {
@@ -61,72 +75,73 @@ export function WorkloadForm() {
     addButton.current?.focus();
   }
 
-  function clear() {
-    setClearedDrafts(drafts);
-    replaceWith([EMPTY_LINE]);
-  }
-
   return (
-    <form noValidate onSubmit={handleSubmit} aria-label="Your LLM workloads">
-      {/* Typing before the page is ready would be lost, so fields wait for it. */}
-      <fieldset
-        disabled={savedDrafts === null}
-        className="flex min-w-0 flex-col gap-4"
-      >
-        {drafts.map((draft, index) => (
-          <LineFields
-            // Lines have no identity of their own, and every field is controlled.
-            key={index}
-            index={index}
-            draft={draft}
-            errors={showErrors ? errors[index] : {}}
-            onChange={(next) => workloadStore.set(drafts.with(index, next))}
-            onRemove={drafts.length > 1 ? () => removeLine(index) : undefined}
-          />
-        ))}
+    <div className="flex flex-col gap-10">
+      <IntakeBox isReady={savedDrafts !== null} onLines={replaceAll} />
+      <form noValidate onSubmit={handleSubmit} aria-label="Your LLM workloads">
+        {/* Typing before the page is ready would be lost, so fields wait for it. */}
+        <fieldset
+          disabled={savedDrafts === null}
+          className="flex min-w-0 flex-col gap-4"
+        >
+          {drafts.map((draft, index) => (
+            <LineFields
+              // Lines have no identity of their own, and every field is controlled.
+              key={index}
+              index={index}
+              draft={draft}
+              errors={showErrors ? errors[index] : {}}
+              onChange={(next) => workloadStore.set(drafts.with(index, next))}
+              onRemove={drafts.length > 1 ? () => removeLine(index) : undefined}
+            />
+          ))}
 
-        <div className="flex flex-wrap gap-3">
-          <button
-            ref={addButton}
-            type="button"
-            className={buttonStyles.secondary}
-            disabled={drafts.length >= MAX_LINES}
-            onClick={() => replaceWith([...drafts, EMPTY_LINE])}
-          >
-            Add another workload
-          </button>
-          <button
-            type="button"
-            className={buttonStyles.secondary}
-            onClick={isUntouched ? () => replaceWith(EXAMPLE_WORKLOAD) : clear}
-          >
-            {isUntouched ? "Fill in an example" : "Clear the form"}
-          </button>
-          {isUntouched && clearedDrafts && (
+          <div className="flex flex-wrap gap-3">
+            <button
+              ref={addButton}
+              type="button"
+              className={buttonStyles.secondary}
+              disabled={drafts.length >= MAX_LINES}
+              onClick={() => replaceWith([...drafts, EMPTY_LINE])}
+            >
+              Add another workload
+            </button>
             <button
               type="button"
               className={buttonStyles.secondary}
-              onClick={() => replaceWith(clearedDrafts)}
+              onClick={() =>
+                replaceAll(isUntouched ? EXAMPLE_WORKLOAD : [EMPTY_LINE])
+              }
             >
-              Undo clear
+              {isUntouched ? "Fill in an example" : "Clear the form"}
             </button>
-          )}
-        </div>
+            {previousDrafts && (
+              <button
+                type="button"
+                className={buttonStyles.secondary}
+                onClick={() => replaceAll(previousDrafts)}
+              >
+                Undo
+              </button>
+            )}
+          </div>
 
-        <div className="flex flex-col items-start gap-3 pt-4">
-          <p role="alert" className="font-medium text-danger empty:hidden">
-            {showErrors && errorCount > 0
-              ? `Fix ${errorCount} ${errorCount === 1 ? "answer" : "answers"} above to see your report.`
-              : null}
-          </p>
-          <button type="submit" className={`${buttonStyles.primary} text-lg`}>
-            Show my savings
-          </button>
-          <p className="text-sm text-muted">
-            Your numbers stay in this browser. No login or email needed.
-          </p>
-        </div>
-      </fieldset>
-    </form>
+          <div className="flex flex-col items-start gap-3 pt-4">
+            <p role="alert" className="font-medium text-danger empty:hidden">
+              {showErrors && errorCount > 0
+                ? `Fix ${errorCount} ${errorCount === 1 ? "answer" : "answers"} above to see your report.`
+                : null}
+            </p>
+            <button type="submit" className={`${buttonStyles.primary} text-lg`}>
+              Show my savings
+            </button>
+            <p className="text-sm text-muted">
+              What you enter in this form stays in your browser. No login or
+              email needed.
+            </p>
+          </div>
+        </fieldset>
+      </form>
+    </div>
   );
 }

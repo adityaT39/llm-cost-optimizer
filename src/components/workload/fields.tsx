@@ -6,8 +6,18 @@ const controlStyles =
 interface FieldProps {
   id: string;
   label: string;
+  /** The AI filled this in without being told the value. */
+  isGuessed?: boolean;
   hint?: string;
   error?: string;
+}
+
+function GuessedBadge() {
+  return (
+    <span className="ml-2 rounded bg-guess-soft px-1.5 py-0.5 text-sm font-medium text-guess">
+      Guessed
+    </span>
+  );
 }
 
 /** Links a control to its hint and error, so screen readers announce both. */
@@ -23,6 +33,7 @@ function describe({ id, hint, error }: FieldProps) {
 function Field({
   id,
   label,
+  isGuessed,
   hint,
   error,
   children,
@@ -31,6 +42,7 @@ function Field({
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="font-medium">
         {label}
+        {isGuessed && <GuessedBadge />}
       </label>
       {children}
       {hint && (
@@ -109,6 +121,7 @@ export function SelectField({
 export function RadioField({
   id,
   label,
+  isGuessed,
   value,
   onChange,
   options,
@@ -119,7 +132,10 @@ export function RadioField({
 }) {
   return (
     <fieldset>
-      <legend className="mb-1.5 font-medium">{label}</legend>
+      <legend className="mb-1.5 font-medium">
+        {label}
+        {isGuessed && <GuessedBadge />}
+      </legend>
       <div className="grid gap-2 sm:grid-cols-3">
         {options.map((option) => (
           <label

@@ -62,8 +62,15 @@ export const workloadLineSchema = z.object({
 
 export type LineField = keyof WorkloadLine;
 
+export const lineFieldSchema = z.enum(
+  Object.keys(workloadLineSchema.shape) as LineField[],
+);
+
 /** A line as typed into the form. Shares are held as percentages, such as "60". */
 export type LineDraft = Record<LineField, string>;
+
+/** A line in the form, with the fields the AI guessed and the user hasn't changed. */
+export type SavedLine = LineDraft & { guessed?: LineField[] };
 
 export type LineErrors = Partial<Record<LineField, string>>;
 

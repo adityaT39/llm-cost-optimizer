@@ -119,7 +119,7 @@ test("clearing the form can be undone", async ({ page }) => {
   await page.getByRole("button", { name: "Clear the form" }).click();
   await expect(modelSelect(page)).toHaveValue("");
 
-  await page.getByRole("button", { name: "Undo clear" }).click();
+  await page.getByRole("button", { name: "Undo" }).click();
 
   await expect(modelSelect(page)).toHaveCount(2);
 });

@@ -3,6 +3,6 @@ const base =
 
 /** Shared by buttons and by links that look like buttons. */
 export const buttonStyles = {
-  primary: `${base} bg-accent text-on-accent hover:opacity-90`,
+  primary: `${base} bg-accent text-on-accent underline-offset-4 hover:underline`,
   secondary: `${base} border border-field bg-surface hover:border-foreground`,
 };

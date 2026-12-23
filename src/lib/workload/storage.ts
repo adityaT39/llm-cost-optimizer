@@ -1,11 +1,17 @@
 import { z } from "zod";
 import { EMPTY_LINE } from "./drafts";
-import { type LineDraft, MAX_LINES, workloadLineSchema } from "./schema";
+import {
+  lineFieldSchema,
+  MAX_LINES,
+  type SavedLine,
+  workloadLineSchema,
+} from "./schema";
 
 const STORAGE_KEY = "overtoken:workload";
 
 const text = z.string();
-const savedDraftsSchema = z
+/** Checks lines from storage or the server. They may still be incomplete. */
+export const savedLinesSchema = z
   .array(
     z.object({
       modelId: text,
@@ -16,25 +22,26 @@ const savedDraftsSchema = z
       requirement: workloadLineSchema.shape.requirement,
       repeatedPrefixShare: text,
       canWaitShare: text,
-    } satisfies Record<keyof LineDraft, z.ZodType<string>>),
+      guessed: z.array(lineFieldSchema).optional(),
+    }),
   )
   .min(1)
-  .max(MAX_LINES);
+  .max(MAX_LINES) satisfies z.ZodType<SavedLine[]>;
 
-const FIRST_VISIT: LineDraft[] = [EMPTY_LINE];
+const FIRST_VISIT: SavedLine[] = [EMPTY_LINE];
 
 /** Turns saved text back into form lines. Anything unreadable starts a new form. */
-export function restoreDrafts(saved: string | null): LineDraft[] {
+export function restoreDrafts(saved: string | null): SavedLine[] {
   if (saved === null) return FIRST_VISIT;
   try {
-    return savedDraftsSchema.parse(JSON.parse(saved));
+    return savedLinesSchema.parse(JSON.parse(saved));
   } catch {
     return FIRST_VISIT;
   }
 }
 
 /** Null until the first read, because the server can't see the browser's storage. */
-let drafts: LineDraft[] | null = null;
+let drafts: SavedLine[] | null = null;
 const listeners = new Set<() => void>();
 
 function readStorage(): string | null {
@@ -57,12 +64,12 @@ function handleChangeInAnotherTab({ key, newValue }: StorageEvent) {
 
 /** The form's lines, kept in the browser. The shape matches useSyncExternalStore. */
 export const workloadStore = {
-  get(): LineDraft[] {
+  get(): SavedLine[] {
     drafts ??= restoreDrafts(readStorage());
     return drafts;
   },
 
-  set(next: LineDraft[]) {
+  set(next: SavedLine[]) {
     drafts = next;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
