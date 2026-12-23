@@ -74,7 +74,7 @@ async function SharedReport({ params }: Pick<Props, "params">) {
           text={getShareText(report)}
         />
       </section>
-      <TryItBanner>It takes about two minutes, with no login.</TryItBanner>
+      <TryItBanner>It is free, with no login.</TryItBanner>
     </>
   );
 }
