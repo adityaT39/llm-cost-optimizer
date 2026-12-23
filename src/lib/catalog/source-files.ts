@@ -89,7 +89,8 @@ ${providers.map(providerSection).join("\n\n")}
 - Prices are standard pay-as-you-go rates. Taxes, regional surcharges and negotiated discounts are left out.
 - Prompts are at most 100,000 tokens, so higher long-prompt prices never apply.
 - "Write" is what a cache miss costs. Where a provider charges nothing extra to store a prefix, it equals the input price.
-- Where a provider doesn't publish a minimum prefix length or cache lifetime, we assume 1,024 tokens and 5 minutes. Both make savings smaller, not larger.
+- Where a provider gives no exact minimum prefix length or no guaranteed cache lifetime, we assume 1,024 tokens and 5 minutes. Both make savings smaller, not larger.
+- Together AI's batch page lists the models with a batch discount. The three models here aren't on it, so they get none.
 - DeepSeek is priced at its peak rate, so its real cost can be lower.
 - DeepSeek sells two current models, so it has no mid-tier entry.
 - Google will charge 1.25x input to store cached prefixes on Gemini 4 models from 12 January 2027. That is not included yet.
@@ -152,7 +153,7 @@ ${table([
 
 ## Evidence
 
-Scores were read on ${SCORES_CHECKED_ON}. Each model name links to the Artificial Analysis page that holds its scores. Arena scores come from the [Arena text leaderboard](${ARENA_URL}). The benchmarks are described in the [Artificial Analysis methodology](${METHODOLOGY_URL}). A dash means no score was published.
+Scores were read on ${SCORES_CHECKED_ON}. Each model name links to the Artificial Analysis page that holds its scores. Arena scores come from the [Arena text leaderboard](${ARENA_URL}). DeepSeek V4 Pro's comes from the "On the frontier" table on the same site. The benchmarks are described in the [Artificial Analysis methodology](${METHODOLOGY_URL}). A dash means no score was published.
 
 ${table([
   ["Model", ...scoreColumns.map(([, label]) => label)],
@@ -170,7 +171,7 @@ ${table([
 - **The cutoffs are ours.** We set them after reading the scores, at points where the models separate. GPT-6.2 Sol passes the coding cutoff by 0.1 points, and Claude Sonnet 5.6 misses the extraction one by 0.8.
 - **Some benchmarks are stand-ins.** No public benchmark covers classification, extraction, summarisation or RAG for all of these models. GDP.pdf tests harder document work, so it may understate small models on simple labelling.
 - **Non-hallucination is also a stand-in for RAG.** It asks questions without giving the model documents to read.
-- **Most scores use high reasoning settings.** Results at default settings are often lower, and high settings use more output tokens.
+- **Most scores use high reasoning settings.** Results at default settings are often lower, and high settings use more output tokens. The Qwen3.5 9B scores are for its reasoning variant.
 - **Missing scores count against a model.** Gemini 3.5 Flash-Lite, DeepSeek V4 Pro, Muse Spark Open and Qwen3.5 9B have no published index, so they stay at basic or below.
 - **Mistral Large 4 ranks below the smaller Mistral 5 models.** It is an older generation, and its scores are lower.
 - **Older models have no tier.** They can be chosen as the current model but are never recommended.

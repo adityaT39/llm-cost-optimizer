@@ -2,9 +2,9 @@ import type { Model, TokenPrice } from "./types";
 
 const CHECKED_ON = "2026-12-23";
 
-/** Used where a provider doesn't publish the value. Both err towards smaller savings. */
-const UNPUBLISHED_MIN_TOKENS = 1024;
-const UNPUBLISHED_LIFETIME_MINUTES = 5;
+/** Used where a provider promises no exact value. Both err towards smaller savings. */
+const CAUTIOUS_MIN_TOKENS = 1024;
+const CAUTIOUS_LIFETIME_MINUTES = 5;
 
 const half = ({ input, output }: TokenPrice): TokenPrice => ({
   input: input / 2,
@@ -12,6 +12,8 @@ const half = ({ input, output }: TokenPrice): TokenPrice => ({
 });
 
 const OPENAI_PRICING = "https://developers.openai.com/api/docs/pricing";
+/** The plain-text page, which also lists the older models. */
+const OPENAI_PRICING_FULL = "https://developers.openai.com/api/docs/pricing.md";
 const OPENAI_CACHING =
   "https://developers.openai.com/api/docs/guides/prompt-caching";
 
@@ -23,6 +25,8 @@ function openai(
   },
 ): Model {
   const { cacheRead, cacheWrite, ...rest } = model;
+  const sourceUrl =
+    model.size === "older" ? OPENAI_PRICING_FULL : OPENAI_PRICING;
   return {
     ...rest,
     provider: "openai",
@@ -30,11 +34,11 @@ function openai(
       read: cacheRead,
       write: cacheWrite ?? model.price.input,
       minTokens: 1024,
-      lifetimeMinutes: cacheWrite ? 30 : UNPUBLISHED_LIFETIME_MINUTES,
+      lifetimeMinutes: cacheWrite ? 30 : CAUTIOUS_LIFETIME_MINUTES,
       sourceUrl: OPENAI_CACHING,
     },
-    batch: { ...half(model.price), sourceUrl: OPENAI_PRICING },
-    sourceUrl: OPENAI_PRICING,
+    batch: { ...half(model.price), sourceUrl },
+    sourceUrl,
     checkedOn: CHECKED_ON,
   };
 }
@@ -69,8 +73,7 @@ function anthropic(
 }
 
 const GOOGLE_PRICING = "https://aistudio.google.com/docs/pricing";
-const GOOGLE_CACHING =
-  "https://ai.google.dev/gemini-api/docs/interactions/caching";
+const GOOGLE_CACHING = "https://aistudio.google.com/docs/caching";
 
 function google(
   model: Pick<Model, "id" | "name" | "size" | "price" | "note"> & {
@@ -85,9 +88,9 @@ function google(
       read: cacheRead,
       write: model.price.input,
       minTokens: 4096,
-      lifetimeMinutes: UNPUBLISHED_LIFETIME_MINUTES,
+      lifetimeMinutes: CAUTIOUS_LIFETIME_MINUTES,
       sourceUrl: GOOGLE_CACHING,
-      note: "Google publishes the 4,096-token minimum for Gemini 4 Argon only. We assume it for every Gemini model.",
+      note: "Google publishes a 4,096-token minimum for Gemini 4 and 3.1 Pro. We assume the same for Gemini 3.5 Flash-Lite.",
     },
     batch: { ...half(model.price), sourceUrl: GOOGLE_PRICING },
     sourceUrl: GOOGLE_PRICING,
@@ -113,7 +116,7 @@ function mistral(
       read: cacheRead,
       write: model.price.input,
       minTokens: 64,
-      lifetimeMinutes: UNPUBLISHED_LIFETIME_MINUTES,
+      lifetimeMinutes: CAUTIOUS_LIFETIME_MINUTES,
       sourceUrl: MISTRAL_CACHING,
     },
     batch: { ...half(model.price), sourceUrl: MISTRAL_BATCH },
@@ -137,8 +140,8 @@ function deepseek(
     cache: {
       read: cacheRead,
       write: model.price.input,
-      minTokens: UNPUBLISHED_MIN_TOKENS,
-      lifetimeMinutes: UNPUBLISHED_LIFETIME_MINUTES,
+      minTokens: CAUTIOUS_MIN_TOKENS,
+      lifetimeMinutes: CAUTIOUS_LIFETIME_MINUTES,
       sourceUrl: DEEPSEEK_CACHING,
     },
     batch: {
@@ -169,8 +172,8 @@ function together(
         : {
             read: cacheRead,
             write: model.price.input,
-            minTokens: UNPUBLISHED_MIN_TOKENS,
-            lifetimeMinutes: UNPUBLISHED_LIFETIME_MINUTES,
+            minTokens: CAUTIOUS_MIN_TOKENS,
+            lifetimeMinutes: CAUTIOUS_LIFETIME_MINUTES,
             sourceUrl: TOGETHER_PRICING,
           },
     // Together bills batch jobs for these models at the normal rate.
@@ -233,6 +236,7 @@ export const MODELS: readonly Model[] = [
     size: "older",
     price: { input: 2, output: 8 },
     cacheRead: 0.5,
+    note: "OpenAI shuts this model down on 14 January 2027 (https://developers.openai.com/api/docs/deprecations)",
   }),
 
   anthropic({

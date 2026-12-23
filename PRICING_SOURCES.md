@@ -17,15 +17,15 @@ This file is generated from `src/lib/catalog/models.ts` by `npm run docs:sources
 - GPT-6 Luna: input $0.10 / output $0.50 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-23
 - Prompt caching, GPT-6 Luna: write $0.125 / read $0.01 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-23
 - Batch, GPT-6 Luna: input $0.05 / output $0.25 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-23
-- GPT-5.5: input $5.00 / output $30.00 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-23
-- Prompt caching, GPT-5.5: write $5.00 / read $0.50 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-23
-- Batch, GPT-5.5: input $2.50 / output $15.00 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-23
-- GPT-5.4 mini: input $0.75 / output $4.50 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-23
-- Prompt caching, GPT-5.4 mini: write $0.75 / read $0.075 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-23
-- Batch, GPT-5.4 mini: input $0.375 / output $2.25 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-23
-- GPT-4.1: input $2.00 / output $8.00 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-23
-- Prompt caching, GPT-4.1: write $2.00 / read $0.50 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-23
-- Batch, GPT-4.1: input $1.00 / output $4.00 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-23
+- GPT-5.5: input $5.00 / output $30.00 per 1M tokens — https://developers.openai.com/api/docs/pricing.md — checked 2026-12-23
+- Prompt caching, GPT-5.5: write $5.00 / read $0.50 per 1M tokens — https://developers.openai.com/api/docs/pricing.md — checked 2026-12-23
+- Batch, GPT-5.5: input $2.50 / output $15.00 per 1M tokens — https://developers.openai.com/api/docs/pricing.md — checked 2026-12-23
+- GPT-5.4 mini: input $0.75 / output $4.50 per 1M tokens — https://developers.openai.com/api/docs/pricing.md — checked 2026-12-23
+- Prompt caching, GPT-5.4 mini: write $0.75 / read $0.075 per 1M tokens — https://developers.openai.com/api/docs/pricing.md — checked 2026-12-23
+- Batch, GPT-5.4 mini: input $0.375 / output $2.25 per 1M tokens — https://developers.openai.com/api/docs/pricing.md — checked 2026-12-23
+- GPT-4.1: input $2.00 / output $8.00 per 1M tokens — https://developers.openai.com/api/docs/pricing.md — checked 2026-12-23. OpenAI shuts this model down on 14 January 2027 (https://developers.openai.com/api/docs/deprecations)
+- Prompt caching, GPT-4.1: write $2.00 / read $0.50 per 1M tokens — https://developers.openai.com/api/docs/pricing.md — checked 2026-12-23
+- Batch, GPT-4.1: input $1.00 / output $4.00 per 1M tokens — https://developers.openai.com/api/docs/pricing.md — checked 2026-12-23
 
 Caching rules: https://developers.openai.com/api/docs/guides/prompt-caching
 
@@ -73,9 +73,9 @@ Caching rules: https://platform.claude.com/docs/en/build-with-claude/prompt-cach
 - Prompt caching, Gemini 3.1 Pro (preview): write $2.00 / read $0.20 per 1M tokens — https://aistudio.google.com/docs/pricing — checked 2026-12-23
 - Batch, Gemini 3.1 Pro (preview): input $1.00 / output $6.00 per 1M tokens — https://aistudio.google.com/docs/pricing — checked 2026-12-23
 
-Caching rules: https://ai.google.dev/gemini-api/docs/interactions/caching
+Caching rules: https://aistudio.google.com/docs/caching
 
-Google publishes the 4,096-token minimum for Gemini 4 Argon only. We assume it for every Gemini model.
+Google publishes a 4,096-token minimum for Gemini 4 and 3.1 Pro. We assume the same for Gemini 3.5 Flash-Lite.
 
 ## Mistral
 
@@ -123,7 +123,8 @@ Caching rules: https://docs.together.ai/docs/serverless/models
 - Prices are standard pay-as-you-go rates. Taxes, regional surcharges and negotiated discounts are left out.
 - Prompts are at most 100,000 tokens, so higher long-prompt prices never apply.
 - "Write" is what a cache miss costs. Where a provider charges nothing extra to store a prefix, it equals the input price.
-- Where a provider doesn't publish a minimum prefix length or cache lifetime, we assume 1,024 tokens and 5 minutes. Both make savings smaller, not larger.
+- Where a provider gives no exact minimum prefix length or no guaranteed cache lifetime, we assume 1,024 tokens and 5 minutes. Both make savings smaller, not larger.
+- Together AI's batch page lists the models with a batch discount. The three models here aren't on it, so they get none.
 - DeepSeek is priced at its peak rate, so its real cost can be lower.
 - DeepSeek sells two current models, so it has no mid-tier entry.
 - Google will charge 1.25x input to store cached prefixes on Gemini 4 models from 12 January 2027. That is not included yet.
