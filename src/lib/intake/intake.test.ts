@@ -90,6 +90,17 @@ describe("toLine", () => {
     expect(line.requestsPerMonth).toBe(text);
   });
 
+  it("asks the user to check a volume that was converted to a month", () => {
+    const line = toLine({
+      ...SUPPORT_BOT,
+      requests: 200_000,
+      requestsPer: "day",
+    });
+
+    expect(line.requestsPerMonth).toBe("6,083,333");
+    expect(line.guessed).toContain("requestsPerMonth");
+  });
+
   it("leaves unknown models and volumes blank, so the form asks for them", () => {
     const line = toLine({ ...SUPPORT_BOT, modelId: null, requests: null });
 
@@ -205,6 +216,26 @@ describe("POST /api/intake", () => {
     expect(logged).toContain(response.headers.get("X-Request-Id"));
     expect(logged).not.toMatch(/jo@example\.com|test-key/);
   });
+});
+
+it("never logs an error that could quote the text or the key", async () => {
+  const log = vi.spyOn(console, "info").mockImplementation(() => {});
+  vi.stubEnv("GROQ_API_KEY", "test-key");
+  vi.stubGlobal("fetch", async () => new Response("secret text from the user"));
+
+  await POST(
+    new Request("http://localhost/api/intake", {
+      method: "POST",
+      body: JSON.stringify({ description: "secret text from the user" }),
+    }),
+  );
+
+  const logged = log.mock.calls.flat().join();
+  expect(logged).toContain("SyntaxError");
+  expect(logged).not.toContain("secret");
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  log.mockRestore();
 });
 
 it("keeps PROMPTS.md in step with the prompt and schema", () => {

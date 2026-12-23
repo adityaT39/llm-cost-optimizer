@@ -15,6 +15,7 @@ const responseSchema = z.object({
     .min(1),
 });
 
+/** Its message must never include the description or the key, because it is logged. */
 export class GroqError extends Error {
   /** `status` is the HTTP status, or null if there was no usable response. */
   constructor(

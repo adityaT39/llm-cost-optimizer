@@ -11,7 +11,7 @@ export const EMPTY_LINE: LineDraft = {
   canWaitShare: "0",
 };
 
-/** A support bot with a long system prompt, and a nightly job that tags tickets. */
+/** A support bot with a long system prompt, and nightly jobs that tag 200,000 tickets a month. */
 export const EXAMPLE_WORKLOAD: LineDraft[] = [
   {
     modelId: "gpt-6.3-astra",

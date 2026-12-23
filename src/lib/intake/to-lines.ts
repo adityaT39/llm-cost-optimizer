@@ -28,7 +28,9 @@ const asText = (value: number) => Math.round(value).toLocaleString("en-US");
 function requestsPerMonth({ requests, requestsPer }: ExtractedWorkload) {
   // There is no typical volume, so an unknown one is left for the user to fill in.
   if (requests === null) return "";
-  return asText(requests * PERIODS_PER_MONTH[requestsPer ?? "month"]);
+  const monthly = requests * PERIODS_PER_MONTH[requestsPer ?? "month"];
+  // A few requests a year must not round down to none.
+  return asText(requests > 0 ? Math.max(1, monthly) : 0);
 }
 
 /** Turns one extracted workload into a form line, and lists the values to check. */
@@ -46,8 +48,10 @@ export function toLine(workload: ExtractedWorkload): SavedLine {
     canWaitShare: asText(workload.canWaitPercent ?? 0),
   };
 
-  const isMissing: Partial<Record<LineField, boolean>> = {
-    requestsPerMonth: workload.requestsPer === null,
+  const isUnclear: Partial<Record<LineField, boolean>> = {
+    // "A nightly job that tags 200k tickets" may mean 200k a night or a month, so
+    // the user checks every volume that wasn't given per month.
+    requestsPerMonth: workload.requestsPer !== "month",
     inputTokens: workload.inputTokens === null,
     outputTokens: workload.outputTokens === null,
     requirement: workload.requirement === null,
@@ -58,7 +62,7 @@ export function toLine(workload: ExtractedWorkload): SavedLine {
   const guessed = (Object.keys(draft) as LineField[]).filter(
     (field) =>
       draft[field] !== "" &&
-      (isMissing[field] || !workload.statedFields.includes(field)),
+      (isUnclear[field] || !workload.statedFields.includes(field)),
   );
   return { ...draft, guessed };
 }

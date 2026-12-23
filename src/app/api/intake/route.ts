@@ -27,6 +27,12 @@ async function readDescription(request: Request): Promise<string | null> {
   return result.success ? result.data.description : null;
 }
 
+/** Only our own messages are safe to log. Others can quote the text or the key. */
+function describeError(error: unknown): string {
+  if (error instanceof GroqError) return error.message;
+  return error instanceof Error ? error.name : "unknown error";
+}
+
 async function runIntake(
   description: string,
   apiKey: string,
@@ -46,7 +52,7 @@ async function runIntake(
     };
   } catch (error) {
     const isBusy = error instanceof GroqError && error.status === 429;
-    return fail(isBusy ? "busy" : "failed", String(error));
+    return fail(isBusy ? "busy" : "failed", describeError(error));
   }
 }
 
