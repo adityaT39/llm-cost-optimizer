@@ -36,7 +36,12 @@ export function SavedReport() {
       <Link href="/" className="self-start underline underline-offset-4">
         Edit your numbers
       </Link>
-      <ReportView report={optimise(workload)} isOwner />
+      <ReportView
+        // New numbers make a new report, so a link to the old one must not stay.
+        key={JSON.stringify(workload)}
+        report={optimise(workload)}
+        isOwner
+      />
     </div>
   );
 }
