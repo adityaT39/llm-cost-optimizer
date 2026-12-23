@@ -67,20 +67,33 @@ export type LineDraft = Record<LineField, string>;
 
 export type LineErrors = Partial<Record<LineField, string>>;
 
-/** Reads "40,000" as 40000. Anything that isn't a number becomes NaN and fails the rules. */
-const toNumber = (text: string) => {
-  const digits = text.replace(/[,\s]/g, "");
-  return digits === "" ? NaN : Number(digits);
-};
+const PLAIN_NUMBER = /^\d+(\.\d+)?$/;
+const NUMBER_WITH_COMMAS = /^\d{1,3}(,\d{3})+$/;
+
+/**
+ * Reads "40,000" as 40000. Anything else becomes NaN and fails the rules, so
+ * "1,5" and "0x10" are rejected instead of being read as some other number.
+ */
+function toNumber(text: string): number {
+  const trimmed = text.trim();
+  if (NUMBER_WITH_COMMAS.test(trimmed))
+    return Number(trimmed.replaceAll(",", ""));
+  return PLAIN_NUMBER.test(trimmed) ? Number(trimmed) : NaN;
+}
+
+/** "1.000" may mean one or one thousand, so counts can't have a decimal point. */
+const toCount = (text: string) => (text.includes(".") ? NaN : toNumber(text));
+
+const toShare = (text: string) => toNumber(text.replace(/%\s*$/, "")) / 100;
 
 const { shape } = workloadLineSchema;
-const numberText = z.string().transform(toNumber);
-const percentText = z.string().transform((text) => toNumber(text) / 100);
+const countText = z.string().transform(toCount);
+const percentText = z.string().transform(toShare);
 
 const lineDraftSchema = workloadLineSchema.extend({
-  requestsPerMonth: numberText.pipe(shape.requestsPerMonth),
-  inputTokens: numberText.pipe(shape.inputTokens),
-  outputTokens: numberText.pipe(shape.outputTokens),
+  requestsPerMonth: countText.pipe(shape.requestsPerMonth),
+  inputTokens: countText.pipe(shape.inputTokens),
+  outputTokens: countText.pipe(shape.outputTokens),
   repeatedPrefixShare: percentText.pipe(shape.repeatedPrefixShare),
   canWaitShare: percentText.pipe(shape.canWaitShare),
 });

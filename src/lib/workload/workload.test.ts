@@ -39,7 +39,7 @@ describe("parseLine", () => {
     });
   });
 
-  it.each(["0", "-5", "1.5", "lots", "100001", "Infinity"])(
+  it.each(["0", "-5", "1.5", "1.000", "1,5", "0x10", "lots", "100001"])(
     "rejects %s input tokens",
     (inputTokens) => {
       expect(Object.keys(errorsWith({ inputTokens }))).toEqual(["inputTokens"]);
@@ -49,6 +49,12 @@ describe("parseLine", () => {
   it.each(["", "-1", "101", "half"])("rejects %j as a percentage", (text) => {
     expect(errorsWith({ canWaitShare: text })).toEqual({
       canWaitShare: "Enter a percentage from 0 to 100.",
+    });
+  });
+
+  it.each(["60", "60%", " 60 % "])("reads %j as 60%%", (text) => {
+    expect(parseLine({ ...VALID_LINE, canWaitShare: text })).toMatchObject({
+      line: { canWaitShare: 0.6 },
     });
   });
 

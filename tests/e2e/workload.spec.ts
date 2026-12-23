@@ -112,3 +112,29 @@ test("the results page without a workload points back to the form", async ({
 
   await expect(modelSelect(page)).toBeVisible();
 });
+
+test("clearing the form can be undone", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Fill in an example" }).click();
+  await page.getByRole("button", { name: "Clear the form" }).click();
+  await expect(modelSelect(page)).toHaveValue("");
+
+  await page.getByRole("button", { name: "Undo clear" }).click();
+
+  await expect(modelSelect(page)).toHaveCount(2);
+});
+
+test("a model below the quality asked for gets a warning", async ({ page }) => {
+  await page.goto("/");
+  await fillLine(page, {
+    model: "GPT-6.2 Sol",
+    requests: "2,000,000",
+    input: "8000",
+    output: "800",
+  });
+  await page.getByLabel("Must stay frontier").check();
+  await showSavings(page);
+
+  await expect(page.getByText("below the quality you asked for")).toBeVisible();
+  await expectNoAccessibilityViolations(page);
+});

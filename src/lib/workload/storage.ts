@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { EMPTY_LINE } from "./drafts";
-import { type LineDraft, MAX_LINES } from "./schema";
+import { type LineDraft, MAX_LINES, workloadLineSchema } from "./schema";
 
 const STORAGE_KEY = "overtoken:workload";
 
@@ -12,11 +12,11 @@ const savedDraftsSchema = z
       requestsPerMonth: text,
       inputTokens: text,
       outputTokens: text,
-      task: text,
-      requirement: text,
+      task: workloadLineSchema.shape.task,
+      requirement: workloadLineSchema.shape.requirement,
       repeatedPrefixShare: text,
       canWaitShare: text,
-    } satisfies Record<keyof LineDraft, typeof text>),
+    } satisfies Record<keyof LineDraft, z.ZodType<string>>),
   )
   .min(1)
   .max(MAX_LINES);
