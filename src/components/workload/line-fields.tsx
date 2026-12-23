@@ -2,10 +2,10 @@ import { MODELS } from "@/lib/catalog/models";
 import { TASKS } from "@/lib/catalog/tiers";
 import { PROVIDERS } from "@/lib/catalog/types";
 import {
-  type LineDraft,
   type LineErrors,
   type LineField,
   REQUIREMENTS,
+  type SavedLine,
 } from "@/lib/workload/schema";
 import { NumberField, RadioField, SelectField } from "./fields";
 
@@ -29,9 +29,9 @@ export function LineFields({
   onRemove,
 }: {
   index: number;
-  draft: LineDraft;
+  draft: SavedLine;
   errors: LineErrors;
-  onChange: (draft: LineDraft) => void;
+  onChange: (draft: SavedLine) => void;
   /** Left out when this is the only line. */
   onRemove?: () => void;
 }) {
@@ -39,7 +39,14 @@ export function LineFields({
     id: fieldId(index, name),
     value: draft[name],
     error: errors[name],
-    onChange: (value: string) => onChange({ ...draft, [name]: value }),
+    isGuessed: draft.guessed?.includes(name),
+    onChange: (value: string) =>
+      onChange({
+        ...draft,
+        [name]: value,
+        // Once the user changes a value, it is theirs.
+        guessed: draft.guessed?.filter((guess) => guess !== name),
+      }),
   });
 
   return (

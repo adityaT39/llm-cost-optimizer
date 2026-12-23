@@ -12,6 +12,8 @@
   --accent-soft: #e2f3ea;
   --on-accent: #ffffff;
   --danger: #b3261e;
+  --guess: #7a4b00;
+  --guess-soft: #fdeecb;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -26,6 +28,8 @@
     --accent-soft: #173527;
     --on-accent: #06170e;
     --danger: #ff9a90;
+    --guess: #ffd58a;
+    --guess-soft: #40300f;
   }
 }
 
@@ -40,6 +44,8 @@
   --color-accent-soft: var(--accent-soft);
   --color-on-accent: var(--on-accent);
   --color-danger: var(--danger);
+  --color-guess: var(--guess);
+  --color-guess-soft: var(--guess-soft);
   --font-sans: var(--font-geist-sans);
 }
 
