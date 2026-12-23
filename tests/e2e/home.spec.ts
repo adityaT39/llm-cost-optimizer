@@ -14,9 +14,7 @@ test("the home page has no detectable accessibility violations", async ({
 }) => {
   await page.goto("/");
 
-  const { violations } = await new AxeBuilder({ page }).analyze();
-
-  expect(violations).toEqual([]);
+  await expectNoAccessibilityViolations(page);
 });
 
 test("the server responds to a health check", async ({ request }) => {
