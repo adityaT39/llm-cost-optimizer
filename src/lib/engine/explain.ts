@@ -9,25 +9,34 @@ const taskName = (line: WorkloadLine) =>
   // Keeps acronyms such as "RAG" in capitals.
   TASKS[line.task].replace(/^[A-Z](?=[a-z])/, (letter) => letter.toLowerCase());
 
-/** One sentence on what a lever changes and why it saves money. */
+/** One sentence on what a lever changes in the recommended plan, and why it saves money. */
 export function explainLever(
   lever: Lever,
   line: WorkloadLine,
-  before: ServingPlan,
-  after: ServingPlan,
+  { model, routing }: ServingPlan,
 ): string {
   switch (lever) {
     case "downgrade":
-      return `${after.model.name} is the cheapest model rated ${getTier(after.model.id, line.task)} for ${taskName(line)}, which meets your requirement.`;
+      return `${model.name} is rated ${getTier(model.id, line.task)} for ${taskName(line)}, which meets your requirement at a lower price.`;
     case "routing":
-      return `We assume ${percent(after.routing?.easyShare ?? 0)} of these requests are easy enough for ${after.routing?.model.name}, while the rest stay on ${before.model.name}.`;
+      return `We assume ${percent(routing?.easyShare ?? 0)} of these requests are easy enough for ${routing?.model.name}, while the rest stay on ${model.name}.`;
     case "caching":
       return `${percent(line.repeatedPrefixShare)} of your input repeats, and cached input costs less than sending it again.`;
     case "batch":
-      return after.model.batch?.note
-        ? `${percent(line.canWaitShare)} of these requests can wait for off-peak hours, when tokens cost half as much.`
-        : `${percent(line.canWaitShare)} of these requests can wait up to 24 hours, so they can use batch prices.`;
+      return explainBatch(line, [model, ...(routing ? [routing.model] : [])]);
   }
+}
+
+function explainBatch(line: WorkloadLine, models: Model[]): string {
+  const discounted = models.filter((model) => model.batch);
+  const requests =
+    discounted.length === models.length
+      ? "these requests"
+      : `the requests on ${discounted.map(({ name }) => name).join(" and ")}`;
+  const usesOffPeak = discounted.some(
+    ({ provider }) => provider === "deepseek",
+  );
+  return `${percent(line.canWaitShare)} of ${requests} can wait up to 24 hours, so they can use ${usesOffPeak ? "batch or off-peak" : "batch"} prices.`;
 }
 
 /** The reason for the change that saves the most, or why nothing should change. */

@@ -40,15 +40,19 @@ export interface ModelOption {
   model: Model;
   /** Null for an older model that has no tier. */
   tier: Tier | null;
-  /** Cost of the line on this model at list price, before other levers. */
+  /** Cost of the whole line on this model at list price. */
+  listMonthlyCost: number;
+  /** The same, after caching and batch where they help. */
   monthlyCost: number;
   isCurrent: boolean;
+  isRecommended: boolean;
   tradeOff: string;
 }
 
 export interface LineResult {
   line: WorkloadLine;
   currentModel: Model;
+  /** List price. Assumes no caching or batch today, because the form doesn't ask. */
   currentMonthlyCost: number;
   optimisedMonthlyCost: number;
   monthlySavings: number;
@@ -60,7 +64,7 @@ export interface LineResult {
    * These overlap, so they must never be added together.
    */
   savingsOnItsOwn: Record<Lever, number>;
-  /** Up to three cheapest models that meet the requirement, cheapest first. */
+  /** Up to three models that meet the requirement: the recommended one, then the cheapest. */
   options: ModelOption[];
   /** One sentence on why this change is recommended. */
   reason: string;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { getTier } from "../catalog/tiers";
+import { MODELS } from "../catalog/models";
+import { getTier, TASKS, type TaskType } from "../catalog/tiers";
 import { cacheHitRate } from "./cost";
 import { optimise, optimiseLine } from "./optimise";
 import type { WorkloadLine } from "./types";
@@ -42,6 +43,44 @@ describe("model downgrade", () => {
     // Astra: 200M x $8 + 50M x $40 = $3,600. Nano: 200M x $0.105 + 50M x $0.30 = $36.
     expect(result.plan.model.id).toBe("mistral-5-nano");
     expect(result.levers[0].monthlySavings).toBeCloseTo(3564);
+  });
+
+  it("compares models on their final cost, not their list price", () => {
+    // Neon's list price is lower, but it can't cache a prefix this short.
+    const result = optimiseLine(
+      lineWith({
+        modelId: "claude-opus-5.6",
+        requestsPerMonth: 1_000_000,
+        inputTokens: 3500,
+        outputTokens: 20,
+        task: "rag",
+        repeatedPrefixShare: 0.95,
+      }),
+    );
+
+    // 3,325M cached at $0.20 + 175M x $4 + 20M x $20 = $1,765.
+    expect(result.plan.model.id).toBe("claude-opus-5.6");
+    expect(result.optimisedMonthlyCost).toBeCloseTo(1765, 0);
+    expect(leverNames(result.line)).toEqual(["caching"]);
+  });
+
+  it("stays with the same provider when two models cost the same", () => {
+    // Sonnet 5.6 and GPT-6.2 Sol have identical prices and coding tiers.
+    const options = { task: "coding", modelId: "claude-fable-5.2" } as const;
+
+    expect(optimiseLine(lineWith(options)).plan.model.id).toBe(
+      "claude-sonnet-5.6",
+    );
+  });
+
+  it("suggests nothing for savings too small to be worth a change", () => {
+    const line = lineWith({
+      modelId: "gpt-6-luna",
+      requirement: "cheapest",
+      requestsPerMonth: 100,
+    });
+
+    expect(leverNames(line)).toEqual([]);
   });
 
   it("only moves frontier work to another frontier model", () => {
@@ -102,6 +141,24 @@ describe("batch pricing", () => {
     expect(levers).toHaveLength(1);
     expect(levers[0].lever).toBe("batch");
     expect(levers[0].monthlySavings).toBeCloseTo(180);
+  });
+
+  it("does not route to a model that would lose the batch discount", () => {
+    const result = optimiseLine(
+      lineWith({
+        modelId: "mistral-5-nano",
+        requestsPerMonth: 1_000_000,
+        inputTokens: 100,
+        outputTokens: 2000,
+        task: "extraction",
+        requirement: "good-enough",
+        canWaitShare: 1,
+      }),
+    );
+
+    // Half of 100M x $0.105 + 2,000M x $0.30 = $305.25.
+    expect(leverNames(result.line)).toEqual(["batch"]);
+    expect(result.optimisedMonthlyCost).toBeCloseTo(305.25);
   });
 
   it("finds no saving where the provider has no batch discount", () => {
@@ -186,8 +243,42 @@ describe("combined levers", () => {
   });
 });
 
+describe("every kind of workload", () => {
+  const shares = [0, 0.5, 1];
+  const lines = MODELS.flatMap(({ id: modelId }) =>
+    (Object.keys(TASKS) as TaskType[]).flatMap((task) =>
+      (["frontier", "good-enough", "cheapest"] as const).flatMap(
+        (requirement) =>
+          shares.map((share) =>
+            lineWith({
+              modelId,
+              task,
+              requirement,
+              repeatedPrefixShare: share,
+              canWaitShare: 1 - share,
+            }),
+          ),
+      ),
+    ),
+  );
+
+  it("saves at least as much as the best single lever, and never adds cost", () => {
+    for (const line of lines) {
+      const result = optimiseLine(line);
+      const bestSingle = Math.max(...Object.values(result.savingsOnItsOwn));
+
+      // Plans within $1 of each other count as a tie.
+      expect(result.monthlySavings).toBeGreaterThan(bestSingle - 1);
+      expect(result.optimisedMonthlyCost).toBeGreaterThan(0);
+      expect(
+        result.levers.reduce((sum, lever) => sum + lever.monthlySavings, 0),
+      ).toBeCloseTo(result.monthlySavings);
+    }
+  });
+});
+
 describe("model options", () => {
-  it("lists the three cheapest models that qualify, cheapest first", () => {
+  it("lists the recommended model and the cheapest alternatives", () => {
     const { options } = optimiseLine(lineWith({ modelId: "gpt-6.3-astra" }));
 
     expect(options.map(({ model }) => model.id)).toEqual([

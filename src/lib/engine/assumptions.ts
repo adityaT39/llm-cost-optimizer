@@ -4,6 +4,9 @@ import type { Requirement } from "./types";
 /** Meterline's committed-use discount. The brief sets it at a flat 20% off list price. */
 export const COMMITTED_DISCOUNT = 0.2;
 
+/** Dollars a month. No change is suggested for less, and closer costs count as a tie. */
+export const SMALLEST_SAVING_WORTH_A_CHANGE = 1;
+
 /** Monthly savings, in dollars, that decide which message the report shows. */
 export const LOW_SAVINGS_BELOW = 50;
 export const HIGH_SAVINGS_ABOVE = 1000;
