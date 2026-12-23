@@ -69,6 +69,18 @@ test("a description never silently replaces what the user typed", async ({
 
 for (const [name, status, body, message] of [
   ["is turned off", 503, { ok: false, failure: "off" }, "turned off right now"],
+  [
+    "is used too often",
+    429,
+    { ok: false, failure: "limited" },
+    "as often as we allow",
+  ],
+  [
+    "has used up its daily budget",
+    503,
+    { ok: false, failure: "capped" },
+    "today's budget",
+  ],
   ["is busy", 429, { ok: false, failure: "busy" }, "Too many people"],
   ["fails", 502, { ok: false, failure: "failed" }, "couldn't read that"],
   ["returns nonsense", 200, { lines: "oops" }, "couldn't read that"],

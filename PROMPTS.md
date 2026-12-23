@@ -4,7 +4,7 @@ Overtoken uses an LLM in one place: turning a visitor's description into form
 lines. Costs and recommendations are ordinary code.
 
 - **Model:** `openai/gpt-oss-20b` on Groq, with temperature 0 and low reasoning effort.
-- **Limits:** 1,000 characters in, 2,000 tokens out and 10 seconds per call.
+- **Limits:** 1,000 characters in, 2,000 tokens out and 10 seconds per call. Each visitor gets 10 calls an hour, and the whole site gets 80 a day.
 - **Code:** `src/lib/intake`. A test fails if this file and the code differ.
 
 ## System prompt

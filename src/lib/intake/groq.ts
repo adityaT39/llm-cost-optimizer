@@ -7,7 +7,7 @@ export const INTAKE_MODEL = "openai/gpt-oss-20b";
 
 const TIMEOUT_MS = 10_000;
 /** Room for five workloads and brief reasoning. It also caps the cost of a call. */
-const MAX_OUTPUT_TOKENS = 2000;
+export const MAX_OUTPUT_TOKENS = 2000;
 
 const responseSchema = z.object({
   choices: z
