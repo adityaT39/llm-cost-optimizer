@@ -13,7 +13,14 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. No environment variables are needed yet.
+Open http://localhost:3000. The app works without any environment
+variables.
+
+| Variable       | What it does                                                                     |
+| -------------- | -------------------------------------------------------------------------------- |
+| `GROQ_API_KEY` | Turns on the plain-English intake. Without it, visitors are pointed to the form. |
+
+To set it locally, copy `.env.example` to `.env.local`.
 
 ## Checks
 
