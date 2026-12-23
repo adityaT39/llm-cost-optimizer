@@ -36,7 +36,7 @@ export function SavedReport() {
       <Link href="/" className="self-start underline underline-offset-4">
         Edit your numbers
       </Link>
-      <ReportView report={optimise(workload)} />
+      <ReportView report={optimise(workload)} isOwner />
     </div>
   );
 }
