@@ -1,0 +1,246 @@
+import { describe, expect, it } from "vitest";
+import { getTier } from "../catalog/tiers";
+import { cacheHitRate } from "./cost";
+import { optimise, optimiseLine } from "./optimise";
+import type { WorkloadLine } from "./types";
+
+/**
+ * 100,000 requests of 2,000 input and 500 output tokens are 200M input and 50M
+ * output tokens a month. Expected values below are worked out by hand from that.
+ */
+function lineWith(changes: Partial<WorkloadLine> = {}): WorkloadLine {
+  return {
+    modelId: "claude-sonnet-5.6",
+    requestsPerMonth: 100_000,
+    inputTokens: 2000,
+    outputTokens: 500,
+    task: "chat",
+    // Sonnet is the cheapest frontier chat model, so no other lever interferes.
+    requirement: "frontier",
+    repeatedPrefixShare: 0,
+    canWaitShare: 0,
+    ...changes,
+  };
+}
+
+const leverNames = (line: WorkloadLine) =>
+  optimiseLine(line).levers.map(({ lever }) => lever);
+
+describe("current cost", () => {
+  it("multiplies tokens by the published prices", () => {
+    // 200M x $2 + 50M x $10 = $400 + $500
+    expect(optimiseLine(lineWith()).currentMonthlyCost).toBeCloseTo(900);
+  });
+});
+
+describe("model downgrade", () => {
+  it("picks the cheapest model that meets the requirement", () => {
+    const result = optimiseLine(
+      lineWith({ modelId: "gpt-6.3-astra", requirement: "good-enough" }),
+    );
+
+    // Astra: 200M x $8 + 50M x $40 = $3,600. Nano: 200M x $0.105 + 50M x $0.30 = $36.
+    expect(result.plan.model.id).toBe("mistral-5-nano");
+    expect(result.levers[0].monthlySavings).toBeCloseTo(3564);
+  });
+
+  it("only moves frontier work to another frontier model", () => {
+    const result = optimiseLine(lineWith({ modelId: "gpt-6.3-astra" }));
+
+    expect(result.plan.model.id).toBe("claude-sonnet-5.6");
+    expect(getTier(result.plan.model.id, "chat")).toBe("frontier");
+  });
+
+  it("never recommends a model that costs more", () => {
+    // No frontier model costs less than Luna, so there is nothing cheaper to move to.
+    const result = optimiseLine(
+      lineWith({
+        modelId: "gpt-6-luna",
+        requirement: "frontier",
+      }),
+    );
+
+    expect(result.levers).toEqual([]);
+    expect(result.monthlySavings).toBe(0);
+    expect(result.reason).toContain("switching would not save money");
+  });
+});
+
+describe("prompt caching", () => {
+  it("prices repeated input at the cached rate", () => {
+    // Half of 200M input tokens drop from $2 to $0.10 per million: 100 x $1.90.
+    const { levers } = optimiseLine(lineWith({ repeatedPrefixShare: 0.5 }));
+
+    expect(levers).toHaveLength(1);
+    expect(levers[0].lever).toBe("caching");
+    expect(levers[0].monthlySavings).toBeCloseTo(190, 1);
+  });
+
+  it("finds no saving when requests are too rare to keep the cache warm", () => {
+    const line = lineWith({ requestsPerMonth: 100, repeatedPrefixShare: 0.5 });
+
+    expect(leverNames(line)).toEqual([]);
+  });
+
+  it("ignores prefixes below the provider's minimum length", () => {
+    // 20% of 2,000 is 400 tokens. Claude caches from 512.
+    expect(leverNames(lineWith({ repeatedPrefixShare: 0.2 }))).toEqual([]);
+  });
+
+  it("estimates the hit rate from traffic", () => {
+    // 43,800 minutes in a month, so 8,760 requests average one per 5 minutes.
+    expect(cacheHitRate(8760, 5)).toBeCloseTo(1 - 1 / Math.E);
+    expect(cacheHitRate(0, 5)).toBe(0);
+  });
+});
+
+describe("batch pricing", () => {
+  it("halves the price of the requests that can wait", () => {
+    // 40% of $900 at half price saves $180.
+    const { levers } = optimiseLine(lineWith({ canWaitShare: 0.4 }));
+
+    expect(levers).toHaveLength(1);
+    expect(levers[0].lever).toBe("batch");
+    expect(levers[0].monthlySavings).toBeCloseTo(180);
+  });
+
+  it("finds no saving where the provider has no batch discount", () => {
+    const result = optimiseLine(
+      lineWith({ modelId: "muse-spark-open", canWaitShare: 1 }),
+    );
+
+    expect(result.savingsOnItsOwn.batch).toBe(0);
+  });
+});
+
+describe("routing", () => {
+  const agenticLine = lineWith({
+    modelId: "gpt-6.3-astra",
+    task: "agentic",
+    requirement: "good-enough",
+    requestsPerMonth: 1_000_000,
+    inputTokens: 20_000,
+    outputTokens: 100,
+  });
+
+  it("moves the easy share to a cheaper model and keeps the rest", () => {
+    const result = optimiseLine(agenticLine);
+
+    // Nano: 20,000M x $0.105 + 100M x $0.30 = $2,130.
+    // Luna: 20,000M x $0.10 + 100M x $0.50 = $2,050. 20% of the $80 gap is $16.
+    expect(result.plan.model.id).toBe("mistral-5-nano");
+    expect(result.plan.routing?.model.id).toBe("gpt-6-luna");
+    expect(result.levers[1].monthlySavings).toBeCloseTo(16);
+  });
+
+  it("shows what routing would save while keeping the current model", () => {
+    const result = optimiseLine(
+      lineWith({ modelId: "gpt-6.3-astra", requirement: "good-enough" }),
+    );
+
+    // Half of the $3,600 moves to a model that costs $36: 0.5 x $3,564.
+    expect(result.savingsOnItsOwn.routing).toBeCloseTo(1782);
+  });
+
+  it("leaves work that must stay frontier alone", () => {
+    const result = optimiseLine({ ...agenticLine, requirement: "frontier" });
+
+    expect(result.plan.routing).toBeNull();
+    expect(result.savingsOnItsOwn.routing).toBe(0);
+  });
+});
+
+describe("combined levers", () => {
+  const everyLever = lineWith({
+    modelId: "gpt-6.3-astra",
+    requirement: "good-enough",
+    repeatedPrefixShare: 0.6,
+    canWaitShare: 0.5,
+  });
+
+  it("does not double-count savings", () => {
+    const result = optimiseLine(everyLever);
+    const applied = result.levers.map(({ monthlySavings }) => monthlySavings);
+    const total = applied.reduce((sum, saving) => sum + saving, 0);
+    const naiveTotal = Object.values(result.savingsOnItsOwn).reduce(
+      (sum, saving) => sum + saving,
+      0,
+    );
+
+    // Adding up each lever on its own would claim to save more than the whole bill.
+    expect(naiveTotal).toBeGreaterThan(result.currentMonthlyCost);
+    // The applied savings add up to exactly the drop in cost.
+    expect(total).toBeCloseTo(
+      result.currentMonthlyCost - result.optimisedMonthlyCost,
+    );
+    expect(result.optimisedMonthlyCost).toBeGreaterThan(0);
+  });
+
+  it("counts caching on the new model, not the one being replaced", () => {
+    const result = optimiseLine(everyLever);
+    const caching = result.levers.find(({ lever }) => lever === "caching");
+
+    // 120M repeated tokens save about $0.0925 each million on Nano, not $7.60 on Astra.
+    expect(caching?.monthlySavings).toBeCloseTo(120 * 0.0925, 1);
+    expect(result.savingsOnItsOwn.caching).toBeCloseTo(120 * 7.6, 1);
+  });
+});
+
+describe("model options", () => {
+  it("lists the three cheapest models that qualify, cheapest first", () => {
+    const { options } = optimiseLine(lineWith({ modelId: "gpt-6.3-astra" }));
+
+    expect(options.map(({ model }) => model.id)).toEqual([
+      "claude-sonnet-5.6",
+      "gemini-4-neon",
+      "claude-opus-5.6",
+    ]);
+    expect(options.every(({ tier }) => tier === "frontier")).toBe(true);
+  });
+
+  it("marks the current model", () => {
+    const [cheapest] = optimiseLine(lineWith()).options;
+
+    expect(cheapest.isCurrent).toBe(true);
+    expect(cheapest.tradeOff).toBe("Your current model. No change.");
+  });
+});
+
+describe("report", () => {
+  it("adds up its lines", () => {
+    const report = optimise([
+      lineWith({ canWaitShare: 0.4 }),
+      lineWith({ repeatedPrefixShare: 0.5 }),
+    ]);
+
+    expect(report.currentMonthlyCost).toBeCloseTo(1800);
+    expect(report.savingsByLever.batch).toBeCloseTo(180);
+    expect(report.savingsByLever.caching).toBeCloseTo(190, 1);
+    expect(report.monthlySavings).toBeCloseTo(370, 1);
+    expect(report.annualSavings).toBeCloseTo(report.monthlySavings * 12);
+  });
+
+  it("keeps Meterline's 20% out of the optimised total", () => {
+    const report = optimise([lineWith({ canWaitShare: 0.4 })]);
+
+    expect(report.optimisedMonthlyCost).toBeCloseTo(720);
+    expect(report.committedCapacityMonthlySavings).toBeCloseTo(144);
+  });
+
+  it.each([
+    { requests: 10_000, savings: 18, level: "low" },
+    { requests: 100_000, savings: 180, level: "medium" },
+    { requests: 1_000_000, savings: 1800, level: "high" },
+  ])("rates $$savings a month as $level", ({ requests, savings, level }) => {
+    const report = optimise([
+      lineWith({ requestsPerMonth: requests, canWaitShare: 0.4 }),
+    ]);
+
+    expect(report.monthlySavings).toBeCloseTo(savings);
+    expect(report.savingsLevel).toBe(level);
+  });
+
+  it("handles an empty workload", () => {
+    expect(optimise([]).monthlySavings).toBe(0);
+  });
+});
