@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type SubmitEvent, useRef, useState } from "react";
+import { type SubmitEvent, useEffect, useRef, useState } from "react";
 import { buttonStyles } from "@/components/button-styles";
 import { SelectField, TextField } from "@/components/workload/fields";
 import type { WorkloadLine } from "@/lib/engine/types";
@@ -30,7 +30,7 @@ const EMAIL_MESSAGES: Record<EmailOutcome, string> = {
   restricted:
     "We couldn't email it to you, because this demo can only send email to its owner. Keep this link to come back to your report.",
   limited:
-    "We've already emailed this address several times today, so keep this link instead.",
+    "We limit how often we email one address, so keep this link instead.",
   failed:
     "The email didn't go out. Keep this link to come back to your report.",
 };
@@ -163,8 +163,13 @@ export function LeadForm({
 }
 
 function Saved({ message, lead }: { message: string; lead: SavedLead }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  // The form is gone, so keyboard users continue from here, next to the link.
+  useEffect(() => ref.current?.focus(), []);
+
   return (
-    <div className="flex flex-col gap-2">
+    <div ref={ref} tabIndex={-1} className="flex flex-col gap-2 outline-none">
       <p className="font-medium">{message}</p>
       <p>
         <Link

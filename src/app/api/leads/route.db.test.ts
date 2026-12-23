@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MAX_BODY_BYTES } from "@/lib/api/read-json";
 import { getDatabase } from "@/lib/db/client";
 import type { LeadRequest } from "@/lib/leads/contract";
 import { LIMITS } from "@/lib/limits/limits";
@@ -40,14 +41,19 @@ afterEach(() => {
   log.mockClear();
 });
 
-const send = (body: unknown, visitor = "203.0.113.1") =>
-  POST(
+function send(data: unknown, visitor = "203.0.113.1") {
+  const body = JSON.stringify(data);
+  return POST(
     new Request("http://attacker.example/api/leads", {
       method: "POST",
-      headers: { "x-forwarded-for": visitor },
-      body: JSON.stringify(body),
+      headers: {
+        "x-forwarded-for": visitor,
+        "content-length": String(Buffer.byteLength(body)),
+      },
+      body,
     }),
   );
+}
 
 const readAll = async (table: "reports" | "leads") =>
   (await getDatabase().query(`select * from ${table}`)).rows;
@@ -91,6 +97,8 @@ describe("saving a lead", () => {
   it.each([
     ["a bad email address", { ...LEAD, email: "jo@" }],
     ["a very long company name", { ...LEAD, company: "a".repeat(101) }],
+    ["a control character in the company", { ...LEAD, company: "a\u0000b" }],
+    ["a huge body", { ...LEAD, padding: "a".repeat(MAX_BODY_BYTES) }],
     ["an unknown role", { ...LEAD, role: "Wizard" }],
     ["no workload", { ...LEAD, workload: [] }],
     [
@@ -151,6 +159,21 @@ describe("the report email", () => {
     vi.stubEnv("RESEND_API_KEY", "");
     expect(await (await send(LEAD)).json()).toMatchObject({ email: "failed" });
   });
+});
+
+it("gives the visitor the link even if the email count fails after saving", async () => {
+  const limits = await import("@/lib/limits/limits");
+  const count = vi
+    .spyOn(limits, "countUse")
+    .mockResolvedValueOnce(true)
+    .mockRejectedValueOnce(new Error("database down"));
+
+  expect(await (await send(LEAD)).json()).toMatchObject({
+    ok: true,
+    email: "failed",
+  });
+  expect(resend).not.toHaveBeenCalled();
+  count.mockRestore();
 });
 
 describe("limits", () => {

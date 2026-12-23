@@ -121,7 +121,7 @@ test("a visitor who sends too many forms is told, and keeps their answers", asyn
 for (const [outcome, message] of [
   ["sent", "We've emailed you the link too."],
   ["restricted", "can only send email to its owner"],
-  ["limited", "several times today"],
+  ["limited", "limit how often we email one address"],
 ] as const) {
   test(`the page explains a "${outcome}" email`, async ({ page }) => {
     await page.route("/api/leads", (route) =>
@@ -131,10 +131,11 @@ for (const [outcome, message] of [
     );
     await openExampleReport(page);
     await page.locator("#report-email").fill(uniqueEmail());
-    await page.getByRole("button", { name: "Email me this report" }).click();
+    await page.keyboard.press("Enter");
 
     await expect(page.getByText(message)).toBeVisible();
-    await expect(page.getByRole("link", { name: /\/r\// })).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: /\/r\// })).toBeFocused();
   });
 }
 

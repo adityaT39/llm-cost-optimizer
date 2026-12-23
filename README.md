@@ -43,6 +43,9 @@ On Vercel, each production build updates the database before it builds the app.
 - **Counting:** the counts live in Postgres and go up before each AI call, so
   failed calls count and simultaneous calls can't slip past. If the count can't
   be read, the AI isn't called.
+- **Windows:** an hour starts on the hour and a day starts at midnight UTC, so
+  someone can use two allowances back to back around the change. Two days' worth
+  of AI calls still costs less than $2.
 - **Visitors:** a visitor is an IP address, or a /64 network for IPv6. Addresses
   are kept only in these counters. An expired counter is deleted the next time
   any limit is checked.

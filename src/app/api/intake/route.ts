@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readJson } from "@/lib/api/read-json";
 import { describeError, startRequest } from "@/lib/api/respond";
 import { hasDatabase } from "@/lib/db/client";
 import {
@@ -28,8 +29,7 @@ const requestSchema = z.object({
 }) satisfies z.ZodType<IntakeRequest>;
 
 async function readDescription(request: Request): Promise<string | null> {
-  const body = await request.json().catch(() => null);
-  const result = requestSchema.safeParse(body);
+  const result = requestSchema.safeParse(await readJson(request));
   return result.success ? result.data.description : null;
 }
 

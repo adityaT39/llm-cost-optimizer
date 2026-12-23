@@ -1,6 +1,8 @@
+import { readJson } from "@/lib/api/read-json";
 import { describeError, startRequest } from "@/lib/api/respond";
 import { hasDatabase } from "@/lib/db/client";
 import { optimise } from "@/lib/engine/optimise";
+import type { Report } from "@/lib/engine/types";
 import {
   type EmailOutcome,
   type LeadFailure,
@@ -21,21 +23,24 @@ const STATUS: Record<LeadFailure, number> = {
   failed: 500,
 };
 
-/** Saves the report, then emails its link if the address may still get one. */
-async function saveAndSend(
+/** Emails the link if this address may still get one today. */
+async function emailLink(
   lead: LeadRequest,
-): Promise<{ reportPath: string; email: EmailOutcome }> {
-  const report = optimise(lead.workload);
-  const reportPath = `/r/${await saveLead(lead, report.monthlySavings)}`;
-
-  const mayEmail = await countUse("emailsPerAddress", lead.email.toLowerCase());
-  const email = mayEmail
-    ? await sendEmail(
-        lead.email,
-        writeEmail(lead.kind, report, getSiteUrl() + reportPath),
-      )
-    : "limited";
-  return { reportPath, email };
+  report: Report,
+  reportPath: string,
+): Promise<EmailOutcome> {
+  try {
+    if (!(await countUse("emailsPerAddress", lead.email.toLowerCase()))) {
+      return "limited";
+    }
+  } catch {
+    // The report is already saved, so the visitor must still get its link.
+    return "failed";
+  }
+  return sendEmail(
+    lead.email,
+    writeEmail(lead.kind, report, getSiteUrl() + reportPath),
+  );
 }
 
 /** Saves a report with the visitor's contact details, and emails them its link. */
@@ -44,9 +49,7 @@ export async function POST(request: Request) {
   const fail = (failure: LeadFailure, detail: string) =>
     respond<LeadResult>({ ok: false, failure }, STATUS[failure], detail);
 
-  const lead = leadRequestSchema.safeParse(
-    await request.json().catch(() => null),
-  );
+  const lead = leadRequestSchema.safeParse(await readJson(request));
   if (!lead.success) return fail("invalid", "broke the schema or not JSON");
   if (!hasDatabase()) return fail("off", "no database");
 
@@ -54,11 +57,14 @@ export async function POST(request: Request) {
     if (!(await countUse("leadsPerVisitor", getVisitor(request)))) {
       return fail("limited", "too many forms from this visitor");
     }
-    const saved = await saveAndSend(lead.data);
+    const report = optimise(lead.data.workload);
+    const id = await saveLead(lead.data, report.monthlySavings);
+    const reportPath = `/r/${id}`;
+    const email = await emailLink(lead.data, report, reportPath);
     return respond<LeadResult>(
-      { ok: true, ...saved },
+      { ok: true, reportPath, email },
       200,
-      `${lead.data.kind}, email ${saved.email}`,
+      `${lead.data.kind}, email ${email}`,
     );
   } catch (error) {
     return fail("failed", describeError(error));

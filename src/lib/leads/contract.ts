@@ -28,7 +28,14 @@ export const emailSchema = z.string().trim().pipe(z.email().max(254));
 export const leadRequestSchema = z.object({
   kind: z.enum(LEAD_KINDS),
   email: emailSchema,
-  company: z.string().trim().min(1).max(MAX_COMPANY_LENGTH).optional(),
+  company: z
+    .string()
+    .trim()
+    .min(1)
+    .max(MAX_COMPANY_LENGTH)
+    // Postgres can't store some control characters, and no name needs any.
+    .regex(/^\P{Cc}+$/u)
+    .optional(),
   role: z.enum(ROLES).optional(),
   spendBand: z.enum(SPEND_BANDS).optional(),
   workload: z.array(workloadLineSchema).min(1).max(MAX_LINES),
