@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { expectNoAccessibilityViolations } from "./helpers";
 
 test("a first-time visitor sees what the tool does", async ({ page }) => {
   await page.goto("/");
