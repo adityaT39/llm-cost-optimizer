@@ -9,10 +9,14 @@ export interface IntakeRequest {
 }
 
 export const INTAKE_FAILURES = [
-  /** No API key is set, so the AI is turned off. */
+  /** The key or the database that counts its use is missing, so the AI is off. */
   "off",
   /** The description is empty or too long. */
   "invalid-description",
+  /** This visitor used up their descriptions for the hour. */
+  "limited",
+  /** The whole site used up its AI calls for the day. */
+  "capped",
   /** The AI service's rate limit is used up. */
   "busy",
   /** The AI understood nothing it could turn into a workload. */

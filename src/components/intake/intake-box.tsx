@@ -15,6 +15,8 @@ const USE_THE_FORM = "Fill in the form below instead. Your text is still here.";
 const FAILURE_MESSAGES: Record<IntakeFailure, string> = {
   off: `Reading descriptions is turned off right now. ${USE_THE_FORM}`,
   "invalid-description": `Write between 1 and ${MAX_DESCRIPTION_LENGTH.toLocaleString("en-US")} characters about what you run.`,
+  limited: `You've used this as often as we allow in an hour. ${USE_THE_FORM}`,
+  capped: `We've used today's budget for reading descriptions. It starts again at midnight UTC. ${USE_THE_FORM}`,
   busy: `Too many people are using this right now. ${USE_THE_FORM}`,
   unclear:
     "We couldn't find an LLM workload in that. Say what you use LLMs for and how often, or fill in the form below.",

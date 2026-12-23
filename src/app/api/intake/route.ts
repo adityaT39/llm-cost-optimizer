@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { readJson } from "@/lib/api/read-json";
+import { describeError, startRequest } from "@/lib/api/respond";
+import { hasDatabase } from "@/lib/db/client";
 import {
   type IntakeFailure,
   type IntakeRequest,
@@ -8,10 +11,14 @@ import {
 import { askGroq, GroqError } from "@/lib/intake/groq";
 import { parseOutput } from "@/lib/intake/output-schema";
 import { toLine } from "@/lib/intake/to-lines";
+import { countUse } from "@/lib/limits/limits";
+import { getVisitor } from "@/lib/limits/visitor";
 
 const STATUS: Record<IntakeFailure, number> = {
   off: 503,
   "invalid-description": 400,
+  limited: 429,
+  capped: 503,
   busy: 429,
   unclear: 422,
   failed: 502,
@@ -22,73 +29,57 @@ const requestSchema = z.object({
 }) satisfies z.ZodType<IntakeRequest>;
 
 async function readDescription(request: Request): Promise<string | null> {
-  const body = await request.json().catch(() => null);
-  const result = requestSchema.safeParse(body);
+  const result = requestSchema.safeParse(await readJson(request));
   return result.success ? result.data.description : null;
 }
 
-/** Only our own messages are safe to log. Others can quote the text or the key. */
-function describeError(error: unknown): string {
-  if (error instanceof GroqError) return error.message;
-  return error instanceof Error ? error.name : "unknown error";
-}
-
-async function runIntake(
-  description: string,
-  apiKey: string,
-): Promise<{ result: IntakeResult; detail: string }> {
-  const fail = (failure: IntakeFailure, detail: string) => ({
-    result: { ok: false as const, failure },
-    detail,
-  });
-
-  try {
-    const workloads = parseOutput(await askGroq(description, apiKey));
-    if (!workloads) return fail("failed", "output broke the schema");
-    if (workloads.length === 0) return fail("unclear", "no workloads found");
-    return {
-      result: { ok: true, lines: workloads.map(toLine) },
-      detail: `${workloads.length} workloads`,
-    };
-  } catch (error) {
-    const isBusy = error instanceof GroqError && error.status === 429;
-    return fail(isBusy ? "busy" : "failed", describeError(error));
+/**
+ * Counts this call and says which limit blocks it, if any. The visitor's own
+ * limit comes first, so one visitor can't use up the day for everyone else.
+ */
+async function findBlock(
+  request: Request,
+): Promise<"limited" | "capped" | null> {
+  if (!(await countUse("intakePerVisitor", getVisitor(request)))) {
+    return "limited";
   }
+  return (await countUse("intakePerDay", "everyone")) ? null : "capped";
 }
 
 /** Turns a plain-English description into form lines for the user to review. */
 export async function POST(request: Request) {
-  const requestId = crypto.randomUUID();
-  const startedAt = performance.now();
-
-  const respond = (result: IntakeResult, detail: string) => {
-    // Never log the description: people may paste names or secrets into it.
-    console.info(
-      JSON.stringify({
-        event: "intake",
-        requestId,
-        outcome: result.ok ? "ok" : result.failure,
-        detail,
-        ms: Math.round(performance.now() - startedAt),
-      }),
-    );
-    return Response.json(result, {
-      status: result.ok ? 200 : STATUS[result.failure],
-      headers: { "X-Request-Id": requestId, "Cache-Control": "no-store" },
-    });
-  };
+  // Never log the description: people may paste names or secrets into it.
+  const respond = startRequest("intake");
+  const fail = (failure: IntakeFailure, detail: string) =>
+    respond<IntakeResult>({ ok: false, failure }, STATUS[failure], detail);
 
   const description = await readDescription(request);
   if (description === null) {
-    return respond(
-      { ok: false, failure: "invalid-description" },
-      "empty, too long or not JSON",
-    );
+    return fail("invalid-description", "empty, too long or not JSON");
   }
 
   const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) return respond({ ok: false, failure: "off" }, "no API key");
+  if (!apiKey) return fail("off", "no API key");
+  // Without a database we can't count calls, so the spend cap would not hold.
+  if (!hasDatabase()) return fail("off", "no database");
 
-  const { result, detail } = await runIntake(description, apiKey);
-  return respond(result, detail);
+  try {
+    const block = await findBlock(request);
+    if (block) return fail(block, "limit reached");
+
+    const workloads = parseOutput(await askGroq(description, apiKey));
+    if (!workloads) return fail("failed", "output broke the schema");
+    if (workloads.length === 0) return fail("unclear", "no workloads found");
+    return respond<IntakeResult>(
+      { ok: true, lines: workloads.map(toLine) },
+      200,
+      `${workloads.length} workloads`,
+    );
+  } catch (error) {
+    // Our own messages are safe to log. Others can quote the text or the key.
+    const detail =
+      error instanceof GroqError ? error.message : describeError(error);
+    const isBusy = error instanceof GroqError && error.status === 429;
+    return fail(isBusy ? "busy" : "failed", detail);
+  }
 }

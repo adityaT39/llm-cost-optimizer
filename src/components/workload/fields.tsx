@@ -94,6 +94,35 @@ export function NumberField({
   );
 }
 
+export function TextField({
+  value,
+  onChange,
+  type = "text",
+  autoComplete,
+  maxLength,
+  ...field
+}: FieldProps & {
+  value: string;
+  onChange: (value: string) => void;
+  type?: "text" | "email";
+  autoComplete?: string;
+  maxLength?: number;
+}) {
+  return (
+    <Field {...field}>
+      <input
+        {...describe(field)}
+        type={type}
+        autoComplete={autoComplete}
+        maxLength={maxLength}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className={controlStyles}
+      />
+    </Field>
+  );
+}
+
 export function SelectField({
   value,
   onChange,

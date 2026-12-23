@@ -11,6 +11,9 @@ import {
 import { SYSTEM_PROMPT } from "./prompt";
 import { toLine } from "./to-lines";
 
+// The real limits run against a real database in route.db.test.ts.
+vi.mock("@/lib/limits/limits", () => ({ countUse: async () => true }));
+
 /** "A support bot on GPT-4.1, 40k chats a month, 2,000 tokens in and 300 out." */
 const SUPPORT_BOT: ExtractedWorkload = {
   modelId: "gpt-4.1",
@@ -122,6 +125,7 @@ describe("POST /api/intake", () => {
   beforeEach(() => {
     vi.stubGlobal("fetch", groq);
     vi.stubEnv("GROQ_API_KEY", "test-key");
+    vi.stubEnv("DATABASE_URL", "postgres://unused");
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -176,6 +180,13 @@ describe("POST /api/intake", () => {
     expect(groq).not.toHaveBeenCalled();
   });
 
+  it("stays off without a database, because the spend cap needs one", async () => {
+    vi.stubEnv("DATABASE_URL", "");
+
+    expect(await failureFor({ description: "A bot" })).toEqual([503, "off"]);
+    expect(groq).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["is empty", { description: "  " }],
     ["is too long", { description: "a".repeat(MAX_DESCRIPTION_LENGTH + 1) }],
@@ -221,6 +232,7 @@ describe("POST /api/intake", () => {
 it("never logs an error that could quote the text or the key", async () => {
   const log = vi.spyOn(console, "info").mockImplementation(() => {});
   vi.stubEnv("GROQ_API_KEY", "test-key");
+  vi.stubEnv("DATABASE_URL", "postgres://unused");
   vi.stubGlobal("fetch", async () => new Response("secret text from the user"));
 
   await POST(

@@ -1,12 +1,21 @@
+import { BookCall } from "@/components/leads/book-call";
+import { PriceAlert } from "@/components/leads/price-alert";
 import {
   COMMITTED_DISCOUNT,
   LOW_SAVINGS_BELOW,
 } from "@/lib/engine/assumptions";
+import { toWorkload } from "@/lib/engine/to-workload";
 import type { Report } from "@/lib/engine/types";
 import { formatMoney, formatPercent } from "@/lib/format";
 
 /** What to do next. How loudly it mentions Meterline depends on the savings. */
-export function SavingsMessage({ report }: { report: Report }) {
+export function SavingsMessage({
+  report,
+  isOwner,
+}: {
+  report: Report;
+  isOwner: boolean;
+}) {
   const extra = formatMoney(report.committedCapacityMonthlySavings);
   const discount = formatPercent(COMMITTED_DISCOUNT);
 
@@ -24,6 +33,7 @@ export function SavingsMessage({ report }: { report: Report }) {
               ? "We couldn't find a change worth making, so we suggest keeping what you have."
               : `We found less than ${formatMoney(LOW_SAVINGS_BELOW)} a month. That may not be worth the time it takes to switch and test.`}
           </p>
+          {isOwner && <PriceAlert workload={toWorkload(report)} />}
         </section>
       );
     case "medium":
@@ -47,6 +57,7 @@ export function SavingsMessage({ report }: { report: Report }) {
             optimised cost. That is on top of the savings above, not part of
             them.
           </p>
+          {isOwner && <BookCall workload={toWorkload(report)} />}
         </section>
       );
   }
