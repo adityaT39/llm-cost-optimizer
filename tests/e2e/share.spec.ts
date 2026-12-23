@@ -53,6 +53,17 @@ test.describe("sharing a report", () => {
     expect(searchParams.get("text")).toMatch(/save \$[\d,]+ a year/);
   });
 
+  test("new numbers need a new link", async ({ page }) => {
+    await shareExample(page);
+    await page.getByRole("link", { name: "Edit your numbers" }).click();
+    await page.getByLabel("Requests per month").first().fill("9,000,000");
+    await page.getByRole("button", { name: "Show my savings" }).click();
+
+    await expect(
+      page.getByRole("button", { name: "Get a public link" }),
+    ).toBeVisible();
+  });
+
   test("the public page shows the report and invites visitors to try it", async ({
     page,
     browser,
@@ -69,6 +80,7 @@ test.describe("sharing a report", () => {
     await expectNoAccessibilityViolations(stranger);
     await stranger
       .getByRole("link", { name: "Check your own LLM bill" })
+      .last()
       .click();
     await expect(stranger).toHaveURL("/");
   });
@@ -120,6 +132,7 @@ test.describe("sharing a report", () => {
     const path = await shareExample(page, "1");
     const { tag } = await readAsBot(page, path);
     expect(tag("og:title")).toContain("as little as we can");
+    expect(tag("og:description")).toContain("nothing worth changing");
   });
 
   test("an unknown report has no preview image", async ({ page }) => {

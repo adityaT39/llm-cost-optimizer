@@ -22,7 +22,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const report = optimise(workload);
   const title = getShareText(report);
-  const description = `${formatMoney(report.currentMonthlyCost)} a month today, ${formatMoney(report.optimisedMonthlyCost)} with cheaper models, caching and batching. Check your own bill for free.`;
+  const today = `${formatMoney(report.currentMonthlyCost)} a month today`;
+  const description =
+    report.monthlySavings > 0
+      ? `${today}, ${formatMoney(report.optimisedMonthlyCost)} after the changes in this report. Check your own bill for free.`
+      : `${today}, with nothing worth changing. Check your own bill for free.`;
   return {
     title,
     description,
@@ -59,14 +63,9 @@ async function SharedReport({ params }: Pick<Props, "params">) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl bg-accent-soft p-4 sm:px-6">
-        <p className="font-medium">
-          This report was made for another team. What would yours say?
-        </p>
-        <Link href="/" className={buttonStyles.primary}>
-          Check your own LLM bill
-        </Link>
-      </div>
+      <TryItBanner>
+        This report was made for another team. What would yours say?
+      </TryItBanner>
       <ReportView report={report} />
       <section className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 sm:p-6">
         <h2 className="text-xl font-semibold">Pass this report on</h2>
@@ -75,6 +74,19 @@ async function SharedReport({ params }: Pick<Props, "params">) {
           text={getShareText(report)}
         />
       </section>
+      <TryItBanner>It takes about two minutes, with no login.</TryItBanner>
     </>
+  );
+}
+
+/** Turns readers of a shared report into people who check their own bill. */
+function TryItBanner({ children }: { children: string }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl bg-accent-soft p-4 sm:px-6">
+      <p className="font-medium">{children}</p>
+      <Link href="/" className={buttonStyles.primary}>
+        Check your own LLM bill
+      </Link>
+    </div>
   );
 }
