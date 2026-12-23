@@ -8,7 +8,10 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "LLM Cost Optimizer",
+  title: {
+    default: "Overtoken: what your LLM bill should be",
+    template: "%s | Overtoken",
+  },
   description:
     "See what your team spends on LLM APIs and how to cut it. Free, with no login.",
 };

@@ -1,6 +1,6 @@
-# LLM Cost Optimizer
+# Overtoken
 
-A free web app that shows teams what they spend on LLM APIs and how to cut it.
+Overtoken is an LLM cost optimizer: a free web app that shows teams what they spend on LLM APIs and how to cut it.
 It is for engineers and founders whose API bill keeps growing. This is a take-home
 project, and Meterline, the company behind the tool, is fictional.
 
