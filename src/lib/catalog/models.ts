@@ -18,7 +18,10 @@ const OPENAI_CACHING =
   "https://developers.openai.com/api/docs/guides/prompt-caching";
 
 function openai(
-  model: Pick<Model, "id" | "name" | "size" | "price" | "note"> & {
+  model: Pick<
+    Model,
+    "id" | "name" | "size" | "price" | "note" | "shutsDownOn"
+  > & {
     cacheRead: number;
     /** GPT-6 models charge 1.25x input to store a prefix. Older models store it free. */
     cacheWrite?: number;
@@ -236,6 +239,7 @@ export const MODELS: readonly Model[] = [
     size: "older",
     price: { input: 2, output: 8 },
     cacheRead: 0.5,
+    shutsDownOn: "2027-01-14",
     note: "OpenAI shuts this model down on 14 January 2027 (https://developers.openai.com/api/docs/deprecations)",
   }),
 

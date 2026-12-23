@@ -16,7 +16,12 @@ import {
   SMALLEST_SAVING_WORTH_A_CHANGE,
 } from "./assumptions";
 import { listCost, monthlyCost } from "./cost";
-import { explainLever, explainLine, explainTradeOff } from "./explain";
+import {
+  explainLever,
+  explainLine,
+  explainTradeOff,
+  explainWarnings,
+} from "./explain";
 import {
   type AppliedLever,
   type Lever,
@@ -140,9 +145,14 @@ function disruption(
   { plan, levers }: PricedPlan,
 ): number[] {
   const tier = getTier(plan.model.id, line.task);
+  const newProviders = new Set(
+    [plan.model, ...(plan.routing ? [plan.routing.model] : [])]
+      .map(({ provider }) => provider)
+      .filter((provider) => provider !== currentModel.provider),
+  );
   return [
     plan.model.id === currentModel.id ? 0 : 1,
-    plan.model.provider === currentModel.provider ? 0 : 1,
+    newProviders.size,
     tier ? TIERS.indexOf(tier) : 0,
     levers.length,
   ];
@@ -181,7 +191,7 @@ function bestPlan(line: WorkloadLine, currentModel: Model): PricedPlan {
   return best;
 }
 
-/** The most one lever could save if it were the only change. */
+/** The most one lever could save if it were the only change, if that is worth doing. */
 function savingOnItsOwn(line: WorkloadLine, currentModel: Model, lever: Lever) {
   const unchanged = unchangedPlan(currentModel);
   const models =
@@ -191,7 +201,8 @@ function savingOnItsOwn(line: WorkloadLine, currentModel: Model, lever: Lever) {
   const costs = possiblePlans(line, models).map((target) =>
     monthlyCost(line, applyLever[lever](unchanged, target)),
   );
-  return Math.max(0, listCost(line, currentModel) - Math.min(...costs));
+  const saving = listCost(line, currentModel) - Math.min(...costs);
+  return saving < SMALLEST_SAVING_WORTH_A_CHANGE ? 0 : saving;
 }
 
 /** The recommended model first, then the cheapest alternatives. */
@@ -235,6 +246,7 @@ export function optimiseLine(line: WorkloadLine): LineResult {
     ...lever,
     reason: explainLever(lever.lever, line, plan),
   }));
+  const options = modelOptions(line, currentModel, plan.model);
 
   return {
     line,
@@ -247,8 +259,9 @@ export function optimiseLine(line: WorkloadLine): LineResult {
     savingsOnItsOwn: byLever((lever) =>
       savingOnItsOwn(line, currentModel, lever),
     ),
-    options: modelOptions(line, currentModel, plan.model),
-    reason: explainLine(line, currentModel, levers),
+    options,
+    reason: explainLine(currentModel, levers),
+    warnings: explainWarnings(line, currentModel, plan, options),
   };
 }
 
@@ -278,6 +291,9 @@ export function optimise(workload: WorkloadLine[]): Report {
           .filter(({ lever }) => lever === name)
           .map((lever) => lever.monthlySavings),
       ),
+    ),
+    savingsOnItsOwn: byLever((lever) =>
+      sum(lines.map((line) => line.savingsOnItsOwn[lever])),
     ),
     committedCapacityMonthlySavings: optimisedMonthlyCost * COMMITTED_DISCOUNT,
     savingsLevel: savingsLevel(monthlySavings),

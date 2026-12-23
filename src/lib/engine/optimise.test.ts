@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MODELS } from "../catalog/models";
 import { getTier, TASKS, type TaskType } from "../catalog/tiers";
 import { cacheHitRate } from "./cost";
+import { describePlan, explainCheaperOption } from "./explain";
 import { optimise, optimiseLine } from "./optimise";
 import type { WorkloadLine } from "./types";
 
@@ -101,7 +102,7 @@ describe("model downgrade", () => {
 
     expect(result.levers).toEqual([]);
     expect(result.monthlySavings).toBe(0);
-    expect(result.reason).toContain("switching would not save money");
+    expect(result.reason).toMatch(/^Keep .* No single change/);
   });
 });
 
@@ -334,4 +335,98 @@ describe("report", () => {
   it("handles an empty workload", () => {
     expect(optimise([]).monthlySavings).toBe(0);
   });
+});
+
+describe("describePlan", () => {
+  const describeLine = (line: WorkloadLine) => {
+    const { plan, currentModel } = optimiseLine(line);
+    return describePlan(plan, currentModel);
+  };
+
+  it("says to keep the model when nothing would save money", () => {
+    expect(describeLine(lineWith())).toBe("Keep Claude Sonnet 5.6");
+  });
+
+  it("lists every change", () => {
+    expect(
+      describeLine(lineWith({ repeatedPrefixShare: 0.6, canWaitShare: 0.5 })),
+    ).toBe(
+      "Cache the repeated input and use batch prices for work that can wait",
+    );
+  });
+});
+
+describe("explainCheaperOption", () => {
+  it("explains a tie that went to the smaller change", () => {
+    // At batch prices Haiku costs $7.50 and Mistral 5 Nano $7.20.
+    const result = optimiseLine(
+      lineWith({
+        requestsPerMonth: 200_000,
+        inputTokens: 600,
+        outputTokens: 30,
+        task: "extraction",
+        requirement: "cheapest",
+        canWaitShare: 1,
+      }),
+    );
+
+    expect(result.plan.model.id).toBe("claude-haiku-5.5");
+    expect(explainCheaperOption(result)).toContain("costs $0.30 a month less");
+  });
+
+  it("says nothing when the recommended model is the cheapest option", () => {
+    expect(explainCheaperOption(optimiseLine(lineWith()))).toBeNull();
+  });
+});
+
+describe("warnings about keeping the current model", () => {
+  it("says when the model is rated below the quality asked for", () => {
+    const { plan, warnings } = optimiseLine(
+      lineWith({
+        modelId: "gpt-6.2-sol",
+        requestsPerMonth: 2_000_000,
+        inputTokens: 8000,
+        outputTokens: 800,
+      }),
+    );
+
+    expect(plan.model.id).toBe("gpt-6.2-sol");
+    expect(warnings).toEqual([
+      expect.stringMatching(/rate GPT-6.2 Sol strong.*below the quality/),
+    ]);
+  });
+
+  it("says when the model is about to shut down", () => {
+    const { plan, warnings } = optimiseLine(
+      lineWith({
+        modelId: "gpt-4.1",
+        requestsPerMonth: 1,
+        inputTokens: 1,
+        outputTokens: 1,
+      }),
+    );
+
+    expect(plan.model.id).toBe("gpt-4.1");
+    expect(warnings[0]).toContain("shuts down on 14 January 2027");
+  });
+
+  it("stays quiet when the model meets the requirement", () => {
+    expect(optimiseLine(lineWith()).warnings).toEqual([]);
+  });
+});
+
+it("breaks a tie by adding as few new providers as possible", () => {
+  const { plan } = optimiseLine(
+    lineWith({
+      modelId: "gemini-4-carbon",
+      requestsPerMonth: 3000,
+      inputTokens: 2000,
+      outputTokens: 300,
+      requirement: "cheapest",
+      repeatedPrefixShare: 0.9,
+      canWaitShare: 1,
+    }),
+  );
+
+  expect(plan.routing).toBeNull();
 });

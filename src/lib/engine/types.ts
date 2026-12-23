@@ -68,6 +68,8 @@ export interface LineResult {
   options: ModelOption[];
   /** One sentence on why this change is recommended. */
   reason: string;
+  /** What the user should know before keeping their current model. Often empty. */
+  warnings: string[];
 }
 
 export type SavingsLevel = "low" | "medium" | "high";
@@ -79,6 +81,8 @@ export interface Report {
   monthlySavings: number;
   annualSavings: number;
   savingsByLever: Record<Lever, number>;
+  /** Each lever alone, across all lines. These overlap, so never add them together. */
+  savingsOnItsOwn: Record<Lever, number>;
   /** What Meterline's discount would take off the optimised cost. Not in the totals above. */
   committedCapacityMonthlySavings: number;
   savingsLevel: SavingsLevel;

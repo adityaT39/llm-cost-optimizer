@@ -45,5 +45,7 @@ export interface Model {
   sourceUrl: string;
   /** The day the prices were read from the source, as YYYY-MM-DD. */
   checkedOn: string;
+  /** Set once the provider has announced a shutdown date, as YYYY-MM-DD. */
+  shutsDownOn?: string;
   note?: string;
 }
