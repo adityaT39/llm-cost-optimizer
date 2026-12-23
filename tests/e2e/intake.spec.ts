@@ -87,3 +87,15 @@ for (const [name, status, body, message] of [
     await expect(page).toHaveURL("/results");
   });
 }
+
+test("text that is too long is kept, and the user is told", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("Describe what you run").fill("a".repeat(1020));
+
+  await expect(page.getByText("20 characters too long")).toBeVisible();
+  await expect(page.getByLabel("Describe what you run")).toHaveValue(
+    /^a{1020}$/,
+  );
+});

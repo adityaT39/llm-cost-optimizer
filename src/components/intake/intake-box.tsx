@@ -14,7 +14,7 @@ const USE_THE_FORM = "Fill in the form below instead. Your text is still here.";
 
 const FAILURE_MESSAGES: Record<IntakeFailure, string> = {
   off: `Reading descriptions is turned off right now. ${USE_THE_FORM}`,
-  "invalid-description": `Describe your workloads in ${MAX_DESCRIPTION_LENGTH.toLocaleString("en-US")} characters or fewer.`,
+  "invalid-description": `Write between 1 and ${MAX_DESCRIPTION_LENGTH.toLocaleString("en-US")} characters about what you run.`,
   busy: `Too many people are using this right now. ${USE_THE_FORM}`,
   unclear:
     "We couldn't find an LLM workload in that. Say what you use LLMs for and how often, or fill in the form below.",
@@ -38,11 +38,13 @@ export function IntakeBox({
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<Status>({ name: "idle" });
   const isLoading = status.name === "loading";
+  const length = description.trim().length;
+  const isTooLong = length > MAX_DESCRIPTION_LENGTH;
 
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
     if (isLoading) return;
-    if (description.trim() === "") {
+    if (description.trim() === "" || isTooLong) {
       setStatus({ name: "error", failure: "invalid-description" });
       return;
     }
@@ -73,7 +75,7 @@ export function IntakeBox({
         // Locked while loading too, so the text always matches the answer.
         disabled={!isReady}
         readOnly={isLoading}
-        maxLength={MAX_DESCRIPTION_LENGTH}
+        aria-invalid={isTooLong || undefined}
         placeholder={PLACEHOLDER}
         value={description}
         onChange={(event) => setDescription(event.target.value)}
@@ -84,6 +86,13 @@ export function IntakeBox({
         We send this text to Groq, an AI service, to read it. Leave out names,
         passwords and API keys.
       </p>
+      {isTooLong && (
+        <p className="font-medium text-danger">
+          Your text is{" "}
+          {(length - MAX_DESCRIPTION_LENGTH).toLocaleString("en-US")} characters
+          too long. Shorten it before you continue.
+        </p>
+      )}
       <button
         type="submit"
         disabled={!isReady}
