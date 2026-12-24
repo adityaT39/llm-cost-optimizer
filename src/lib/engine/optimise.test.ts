@@ -102,7 +102,8 @@ describe("model downgrade", () => {
 
     expect(result.levers).toEqual([]);
     expect(result.monthlySavings).toBe(0);
-    expect(result.reason).toMatch(/^Keep .* No single change/);
+    // Luna misses the requirement, so "Keep" would be bad advice.
+    expect(result.reason).toMatch(/another reason to move/);
   });
 });
 
@@ -290,6 +291,24 @@ describe("model options", () => {
     expect(options.every(({ tier }) => tier === "frontier")).toBe(true);
   });
 
+  it("shows one price for the recommended model, on its card and in the plan", () => {
+    // Caching would save about $0.08 here, too little for the plan to use.
+    const { optimisedMonthlyCost, options, plan } = optimiseLine(
+      lineWith({
+        modelId: "gpt-6.3-astra",
+        requirement: "good-enough",
+        requestsPerMonth: 2000,
+        inputTokens: 3000,
+        outputTokens: 400,
+        repeatedPrefixShare: 0.7,
+      }),
+    );
+
+    expect(plan.routing).toBeNull();
+    expect(options[0].isRecommended).toBe(true);
+    expect(options[0].monthlyCost).toBeCloseTo(optimisedMonthlyCost, 10);
+  });
+
   it("marks the current model", () => {
     const [cheapest] = optimiseLine(lineWith()).options;
 
@@ -397,7 +416,7 @@ describe("warnings about keeping the current model", () => {
   });
 
   it("says when the model is about to shut down", () => {
-    const { plan, warnings } = optimiseLine(
+    const { plan, currentModel, reason, warnings } = optimiseLine(
       lineWith({
         modelId: "gpt-4.1",
         requestsPerMonth: 1,
@@ -408,6 +427,10 @@ describe("warnings about keeping the current model", () => {
 
     expect(plan.model.id).toBe("gpt-4.1");
     expect(warnings[0]).toContain("shuts down on 14 January 2027");
+    expect(describePlan(plan, currentModel)).toBe(
+      "Plan your move from GPT-4.1",
+    );
+    expect(reason).not.toContain("Keep");
   });
 
   it("stays quiet when the model meets the requirement", () => {

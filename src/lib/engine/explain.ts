@@ -29,7 +29,11 @@ export function describePlan(
     caching && "cache the repeated input",
     batch && "use batch prices for work that can wait",
   ].filter((step) => typeof step === "string");
-  if (steps.length === 0) return `Keep ${currentModel.name}`;
+  if (steps.length === 0) {
+    return currentModel.shutsDownOn
+      ? `Plan your move from ${currentModel.name}`
+      : `Keep ${currentModel.name}`;
+  }
 
   const sentence = new Intl.ListFormat("en-US").format(steps);
   return sentence[0].toUpperCase() + sentence.slice(1);
@@ -69,9 +73,13 @@ function explainBatch(line: WorkloadLine, models: Model[]): string {
 export function explainLine(
   currentModel: Model,
   levers: AppliedLever[],
+  hasWarnings: boolean,
 ): string {
   if (levers.length === 0) {
-    return `Keep ${currentModel.name}. No single change to this workload would save ${formatMoney(SMALLEST_SAVING_WORTH_A_CHANGE)} or more a month.`;
+    const noSaving = `No single change to this workload would save ${formatMoney(SMALLEST_SAVING_WORTH_A_CHANGE)} or more a month`;
+    return hasWarnings
+      ? `${noSaving}, but there is another reason to move.`
+      : `Keep ${currentModel.name}. ${noSaving}.`;
   }
   return levers.reduce((best, lever) =>
     lever.monthlySavings > best.monthlySavings ? lever : best,

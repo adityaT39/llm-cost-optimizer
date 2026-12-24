@@ -3,6 +3,9 @@ import { formatMoney, formatPercent } from "@/lib/format";
 
 export function Headline({ report }: { report: Report }) {
   const { currentMonthlyCost, optimisedMonthlyCost, monthlySavings } = report;
+  const flagged = report.lines.flatMap(({ warnings }, index) =>
+    warnings.length > 0 ? [String(index + 1)] : [],
+  );
 
   return (
     <section className="flex flex-col gap-8 rounded-2xl border border-line bg-surface p-5 sm:p-8">
@@ -13,6 +16,18 @@ export function Headline({ report }: { report: Report }) {
         </span>
         <span className="text-lg text-muted">a year</span>
       </h1>
+      {monthlySavings > 0 && (
+        <p className="max-w-2xl text-muted">
+          An estimate from public list prices. Test any new model on your own
+          prompts before you switch.
+        </p>
+      )}
+      {flagged.length > 0 && (
+        <p className="max-w-2xl font-medium">
+          Before you act on this, read the warning on workload{" "}
+          {new Intl.ListFormat("en-US").format(flagged)}.
+        </p>
+      )}
       <dl className="grid gap-5 border-t border-dashed border-field pt-6 sm:grid-cols-3">
         <Figure label="You spend today" amount={currentMonthlyCost} />
         <Figure label="You could spend" amount={optimisedMonthlyCost} />

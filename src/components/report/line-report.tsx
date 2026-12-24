@@ -50,7 +50,8 @@ export function LineReport({
               {levers.map(({ lever, monthlySavings, reason }) => (
                 <li key={lever}>
                   <strong>
-                    {LEVER_NAMES[lever]}, {formatMoney(monthlySavings)} a month.
+                    {LEVER_NAMES[lever]} saves {formatMoney(monthlySavings)} a
+                    month.
                   </strong>{" "}
                   {reason}
                 </li>

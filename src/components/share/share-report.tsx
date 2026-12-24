@@ -41,7 +41,7 @@ export function ShareReport({ report }: { report: Report }) {
   return (
     <section className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 sm:p-6">
       <div>
-        <h2 className="text-xl font-semibold">Share these savings</h2>
+        <h2 className="text-xl font-semibold">Share this report</h2>
         <p className="mt-1 text-muted">
           Anyone with the link sees your models, volumes and savings. No email
           address needed.
