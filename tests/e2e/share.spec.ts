@@ -138,6 +138,9 @@ test.describe("sharing a report", () => {
   test("an unknown report has no preview image", async ({ page }) => {
     const { tag } = await readAsBot(page, "/r/aaaaaaaaaaaaaaaa");
     expect(tag("og:title") ?? "").not.toContain("$");
+
+    const image = await page.request.get("/r/aaaaaaaaaaaaaaaa/opengraph-image");
+    expect(image.status()).toBe(404);
   });
 });
 
