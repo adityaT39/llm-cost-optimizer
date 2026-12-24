@@ -32,19 +32,44 @@ describe("parseLine", () => {
       ok: false,
       errors: {
         modelId: "Choose the model you use today.",
-        requestsPerMonth: "Enter a whole number from 1 to 1,000,000,000.",
-        inputTokens: "Enter a whole number from 1 to 100,000.",
-        outputTokens: "Enter a whole number from 1 to 100,000.",
+        requestsPerMonth:
+          "Enter a whole number from 1 to 1,000,000,000, such as 40,000 or 40k.",
+        inputTokens:
+          "Enter a whole number from 1 to 100,000, such as 40,000 or 40k.",
+        outputTokens:
+          "Enter a whole number from 1 to 100,000, such as 40,000 or 40k.",
       },
     });
   });
 
-  it.each(["0", "-5", "1.5", "1.000", "1,5", "0x10", "lots", "100001"])(
-    "rejects %s input tokens",
-    (inputTokens) => {
-      expect(Object.keys(errorsWith({ inputTokens }))).toEqual(["inputTokens"]);
-    },
-  );
+  it.each([
+    "0",
+    "-5",
+    "1.5",
+    "1.000",
+    "1,5",
+    "0x10",
+    "lots",
+    "100001",
+    "1.000k5",
+    "1,000 000",
+    "k",
+  ])("rejects %s input tokens", (inputTokens) => {
+    expect(Object.keys(errorsWith({ inputTokens }))).toEqual(["inputTokens"]);
+  });
+
+  it.each([
+    ["40k", 40_000],
+    ["40 K", 40_000],
+    ["1.1k", 1100],
+    ["1.5M", 1_500_000],
+    ["40 000", 40_000],
+    ["40,000", 40_000],
+  ])("reads %j requests as %i", (requestsPerMonth, expected) => {
+    expect(parseLine({ ...VALID_LINE, requestsPerMonth })).toMatchObject({
+      line: { requestsPerMonth: expected },
+    });
+  });
 
   it.each(["", "-1", "101", "half"])("rejects %j as a percentage", (text) => {
     expect(errorsWith({ canWaitShare: text })).toEqual({
