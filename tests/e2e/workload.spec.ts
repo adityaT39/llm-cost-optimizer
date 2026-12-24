@@ -133,3 +133,49 @@ test("a model below the quality asked for gets a warning", async ({ page }) => {
   await expect(page.getByText("below the quality you asked for")).toBeVisible();
   await expectNoAccessibilityViolations(page);
 });
+
+test("a model that shuts down soon is never called fine to keep", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await fillLine(page, {
+    model: "GPT-4.1",
+    requests: "40k",
+    input: "3,000",
+    output: "400",
+  });
+  await page.getByText("Must stay frontier").click();
+  await showSavings(page);
+
+  await expect(page.getByText("you may still need to move")).toBeVisible();
+  await expect(page.getByText("read the warning on workload 1")).toBeVisible();
+  await expect(page.getByText("keeping what you have")).toHaveCount(0);
+});
+
+test("a removed workload can be brought back, and focus is never lost", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("Requests per month").fill("77");
+  for (let line = 2; line <= 10; line++) {
+    await page.getByRole("button", { name: "Add another workload" }).click();
+    await expect(modelSelect(page).last()).toBeFocused();
+  }
+
+  await page
+    .getByRole("button", { name: "Remove workload 1", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Add another workload" }),
+  ).toBeFocused();
+  await page.getByRole("button", { name: "Undo" }).click();
+
+  await expect(page.getByLabel("Requests per month").first()).toHaveValue("77");
+});
+
+test("an unknown address leads back to the tool", async ({ page }) => {
+  const response = await page.goto("/nothing-here");
+  expect(response?.status()).toBe(404);
+  await page.getByRole("link", { name: "Check your LLM bill" }).click();
+  await expect(page).toHaveURL("/");
+});

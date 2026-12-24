@@ -33,7 +33,7 @@ const oneOf = <Value extends string>(values: Value[], error: string) =>
   z.enum(values, { error });
 
 const count = (max: number) => {
-  const error = `Enter a whole number from 1 to ${format(max)}.`;
+  const error = `Enter a whole number from 1 to ${format(max)}, such as 40,000 or 40k.`;
   return z.number({ error }).int(error).min(1, error).max(max, error);
 };
 
@@ -75,7 +75,9 @@ export type SavedLine = LineDraft & { guessed?: LineField[] };
 export type LineErrors = Partial<Record<LineField, string>>;
 
 const PLAIN_NUMBER = /^\d+(\.\d+)?$/;
-const NUMBER_WITH_COMMAS = /^\d{1,3}(,\d{3})+$/;
+/** Thousands split by commas or spaces, but never a mix of both. */
+const GROUPED_NUMBER = /^\d{1,3}(?:(?:,\d{3})+|(?: \d{3})+)$/;
+const SHORT_NUMBER = /^(\d+(?:\.\d+)?) ?([km])$/i;
 
 /**
  * Reads "40,000" as 40000. Anything else becomes NaN and fails the rules, so
@@ -83,13 +85,22 @@ const NUMBER_WITH_COMMAS = /^\d{1,3}(,\d{3})+$/;
  */
 function toNumber(text: string): number {
   const trimmed = text.trim();
-  if (NUMBER_WITH_COMMAS.test(trimmed))
-    return Number(trimmed.replaceAll(",", ""));
+  if (GROUPED_NUMBER.test(trimmed))
+    return Number(trimmed.replaceAll(/[, ]/g, ""));
   return PLAIN_NUMBER.test(trimmed) ? Number(trimmed) : NaN;
 }
 
-/** "1.000" may mean one or one thousand, so counts can't have a decimal point. */
-const toCount = (text: string) => (text.includes(".") ? NaN : toNumber(text));
+/** Also reads "40k" and "1.5M", the way people talk about volumes. */
+function toCount(text: string): number {
+  const short = SHORT_NUMBER.exec(text.trim());
+  if (short) {
+    const [, amount, unit] = short;
+    // Rounds away floating-point noise, as in 1.1 x 1,000.
+    return Math.round(Number(amount) * (/k/i.test(unit) ? 1e3 : 1e6));
+  }
+  // "1.000" may mean one or one thousand, so a decimal point needs a unit.
+  return text.includes(".") ? NaN : toNumber(text);
+}
 
 const toShare = (text: string) => toNumber(text.replace(/%\s*$/, "")) / 100;
 

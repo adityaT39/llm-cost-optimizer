@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { type SubmitEvent, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { buttonStyles } from "@/components/button-styles";
 import { IntakeBox } from "@/components/intake/intake-box";
 import { EMPTY_LINE, EXAMPLE_WORKLOAD } from "@/lib/workload/drafts";
@@ -70,9 +71,18 @@ export function WorkloadForm() {
   }
 
   function removeLine(index: number) {
-    workloadStore.set(drafts.toSpliced(index, 1));
+    // Renders right away, because the button to focus may still be disabled.
+    flushSync(() => {
+      setPreviousDrafts(drafts);
+      workloadStore.set(drafts.toSpliced(index, 1));
+    });
     // The button that had focus is gone, so keyboard users need a new place.
     addButton.current?.focus();
+  }
+
+  function addLine() {
+    flushSync(() => replaceWith([...drafts, EMPTY_LINE]));
+    document.getElementById(fieldId(drafts.length, "modelId"))?.focus();
   }
 
   return (
@@ -102,7 +112,7 @@ export function WorkloadForm() {
               type="button"
               className={buttonStyles.secondary}
               disabled={drafts.length >= MAX_LINES}
-              onClick={() => replaceWith([...drafts, EMPTY_LINE])}
+              onClick={addLine}
             >
               Add another workload
             </button>
@@ -136,8 +146,8 @@ export function WorkloadForm() {
               Show my savings
             </button>
             <p className="text-sm text-muted">
-              What you enter in this form stays in your browser. No login or
-              email needed.
+              What you enter in this form stays in your browser unless you save
+              or share the report. No login or email needed.
             </p>
           </div>
         </fieldset>

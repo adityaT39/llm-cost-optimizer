@@ -24,7 +24,7 @@ export function ReportView({
       <Headline report={report} />
       {isOwner && <ShareReport report={report} />}
       <SavingsMessage report={report} isOwner={isOwner} />
-      <LeverChart report={report} />
+      {report.monthlySavings > 0 && <LeverChart report={report} />}
       {report.lines.map((result, index) => (
         <LineReport key={index} result={result} number={index + 1} />
       ))}

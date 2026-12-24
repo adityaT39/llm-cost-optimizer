@@ -64,7 +64,7 @@ async function SharedReport({ params }: Pick<Props, "params">) {
   return (
     <>
       <TryItBanner>
-        This report was made for another team. What would yours say?
+        This is a saved report. What would one for your team say?
       </TryItBanner>
       <ReportView report={report} />
       <section className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 sm:p-6">

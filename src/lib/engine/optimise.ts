@@ -211,13 +211,22 @@ function modelOptions(
   currentModel: Model,
   recommended: Model,
 ): ModelOption[] {
+  // Skips levers too small to use, as the recommended plan does, so both show
+  // the same price for the same model.
   const costWithCachingAndBatch = (model: Model) =>
     Math.min(
-      ...[false, true].flatMap((caching) =>
-        [false, true].map((batch) =>
-          monthlyCost(line, { model, routing: null, caching, batch }),
-        ),
-      ),
+      ...[false, true]
+        .flatMap((caching) =>
+          [false, true].map((batch) =>
+            priceLevers(line, model, {
+              model,
+              routing: null,
+              caching,
+              batch,
+            }),
+          ),
+        )
+        .flatMap((plan) => (plan ? [plan.cost] : [])),
     );
 
   return modelsRatedAtLeast(line, REQUIRED_TIER[line.requirement])
@@ -247,6 +256,7 @@ export function optimiseLine(line: WorkloadLine): LineResult {
     reason: explainLever(lever.lever, line, plan),
   }));
   const options = modelOptions(line, currentModel, plan.model);
+  const warnings = explainWarnings(line, currentModel, plan, options);
 
   return {
     line,
@@ -260,8 +270,8 @@ export function optimiseLine(line: WorkloadLine): LineResult {
       savingOnItsOwn(line, currentModel, lever),
     ),
     options,
-    reason: explainLine(currentModel, levers),
-    warnings: explainWarnings(line, currentModel, plan, options),
+    reason: explainLine(currentModel, levers, warnings.length > 0),
+    warnings,
   };
 }
 
