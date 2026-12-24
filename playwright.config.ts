@@ -18,6 +18,8 @@ export default defineConfig({
     : {
         command: "npm run start",
         url: localUrl,
+        // Keys in .env.local must not make tests send real email or use the AI.
+        env: { GROQ_API_KEY: "", RESEND_API_KEY: "" },
         reuseExistingServer: !process.env.CI,
       },
 });
