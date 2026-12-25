@@ -20,7 +20,7 @@ describe("parseLine", () => {
         inputTokens: 3000,
         outputTokens: 400,
         task: "chat",
-        requirement: "good-enough",
+        requirement: "frontier",
         repeatedPrefixShare: 0.7,
         canWaitShare: 0,
       },
