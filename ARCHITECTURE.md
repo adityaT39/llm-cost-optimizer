@@ -61,8 +61,9 @@ flowchart TB
 7. **Calculate.** The cost engine (`src/lib/engine`) runs in the browser. For each
    line it prices every allowed mix of model, routing, caching and batch, and picks
    the cheapest. It skips changes that save less than $1 a month, and when costs
-   are within $1 it picks the plan that changes least. It then applies the changes
-   one at a time, in a fixed order, so no saving is counted twice.
+   are within $1 it picks the plan that changes least. It then applies
+   the changes one at a time, in a fixed order, so no saving is counted twice. If a new
+   model only pays off because of its caching or batch prices, they count as one change.
 8. **Save or share, if the visitor wants to.** The server checks the workload and
    stores it under a random ID. It stores the inputs, not the results, so
    `/r/<id>` calculates the report when it is opened. A price update can therefore

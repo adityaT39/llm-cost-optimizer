@@ -33,6 +33,8 @@ export type Lever = (typeof LEVERS)[number];
 export interface AppliedLever {
   lever: Lever;
   monthlySavings: number;
+  /** Levers whose savings are counted in this one, because it doesn't pay without them. */
+  includes: Lever[];
   reason: string;
 }
 

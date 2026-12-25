@@ -20,12 +20,16 @@ function getBars(report: Report): Bar[] {
   const levers = LEVERS.map((lever): Bar => {
     const saving = report.savingsByLever[lever];
     const alone = report.savingsOnItsOwn[lever];
+    const isPartOfSwitch = report.lines.some(({ levers }) =>
+      levers.some(({ includes }) => includes.includes(lever)),
+    );
     remaining -= saving;
     return {
       name: LEVER_NAMES[lever],
       amount: saving > 0 ? `−${formatMoney(saving)}` : formatMoney(0),
-      note:
-        saving === 0 && alone > 0
+      note: isPartOfSwitch
+        ? "Counted in the cheaper model, which only costs less because of it"
+        : saving === 0 && alone > 0
           ? `Would save ${formatMoney(alone)} as your only change, but little or nothing on top of the others`
           : undefined,
       start: Math.max(0, remaining / today),
