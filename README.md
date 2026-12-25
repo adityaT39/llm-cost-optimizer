@@ -1,32 +1,88 @@
 # Overtoken
 
-Overtoken is an LLM cost optimizer: a free web app that shows teams what they spend on LLM APIs and how to cut it.
-It is for engineers and founders whose API bill keeps growing. This is a take-home
-project, and Meterline, the company behind the tool, is fictional.
+Overtoken is a free web app that shows teams what they spend on LLM APIs and how to
+cut it. It is for engineers and founders whose API bill keeps growing and who have no
+time to compare models. This is a take-home project, and Meterline, the company
+behind the tool, is fictional.
+
+**Try it:** https://llm-cost-optimizer-eight-ochre.vercel.app
+
+| Describe what you run                                                                            | See what you could save                                                                        |
+| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| ![The home page, with a box for describing a workload above the form](docs/screenshots/form.png) | ![A report showing yearly savings and the spend before and after](docs/screenshots/report.png) |
+
+| See where the savings come from                                                                   | Share the report                                                                                                      |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| ![A chart of savings by change, above the plan for each workload](docs/screenshots/breakdown.png) | ![The image that appears when a report link is shared, showing the yearly savings](docs/screenshots/link-preview.png) |
 
 ## Quick start
 
-You need Node.js 22 or later.
+You need [Node.js](https://nodejs.org) 22 or later.
 
 ```bash
+git clone https://github.com/adityaT39/llm-cost-optimizer.git
+cd llm-cost-optimizer
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The calculator works without any environment
-variables. The rest turns on when you set these:
+Open http://localhost:3000. The calculator works without any keys.
 
-| Variable         | What it turns on                                                                                                |
-| ---------------- | --------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`   | Saved reports and contact forms. Any Postgres works. Run `npm run db:migrate` once after setting it.            |
-| `GROQ_API_KEY`   | The plain-English intake. It also needs `DATABASE_URL`, because its daily cap is counted there.                 |
-| `RESEND_API_KEY` | The report email. Without it, visitors get the link on screen.                                                  |
-| `EMAIL_FROM`     | The sender, on a domain verified in Resend. Without a domain, Resend only delivers to the owner of its account. |
+### Environment variables
 
-To set them locally, copy `.env.example` to `.env.local`. For
-`npm run db:migrate` and `npm run test:db`, set `DATABASE_URL` in your shell.
+Each one turns on more of the app. Locally, copy `.env.example` to `.env.local` and
+fill it in.
 
-On Vercel, each production build updates the database before it builds the app.
+| Variable         | What it turns on                                                                                   |
+| ---------------- | -------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`   | Saved reports, public links and contact forms. Any Postgres works; we use [Neon](https://neon.com) |
+| `GROQ_API_KEY`   | The plain-English description box. It also needs `DATABASE_URL`, which counts its daily limit      |
+| `RESEND_API_KEY` | The report email. Without it, visitors get the link on screen                                      |
+| `EMAIL_FROM`     | The sender's address, on a domain verified in Resend                                               |
+
+After setting `DATABASE_URL`, create the tables:
+
+```bash
+DATABASE_URL=postgres://... npm run db:migrate
+```
+
+**Email without a domain:** Resend then delivers only to the owner of its account. The
+live site has no domain, so everyone else sees the report link on screen instead, with
+a message that says why.
+
+### Deploy
+
+1. Fork this repository and import it in [Vercel](https://vercel.com/new).
+2. Add the environment variables under Settings, then Environment Variables.
+3. Deploy again. Each production build creates or updates the tables first.
+4. Open `/api/health`. It should say `"database":"ok"`.
+
+## How it works
+
+You describe your workloads, check the numbers, and get a report. An LLM only fills in
+the form. Ordinary code does all the math, from prices that link to their official
+pages. [ARCHITECTURE.md](ARCHITECTURE.md) has the diagram and the details.
+
+## Decisions
+
+1. **The AI fills in the form but never touches a cost.** Asking it for savings directly
+   would have been less code. But the same input could give different answers, and nobody
+   could check them. The price is a review step before the report.
+2. **We compare finished plans, not single changes.** The cheapest model at list price can
+   lose once caching and batch prices are counted. So the engine prices every allowed
+   combination and picks the best, then applies its changes in a fixed order so no saving is
+   counted twice. That is harder to explain than adding up four separate savings, but those
+   would overlap.
+3. **Quality comes from public benchmarks, not our opinion.** Every model has a tier for each
+   task, with a source. Benchmarks can't see your prompts, so some advice will be wrong for
+   some teams, and every report says to test first. Letting users run their own prompts
+   would be better, but costs money on every visit.
+4. **The AI stops when we can't count its calls.** The daily limit lives in Postgres. If the
+   database is down, the description box turns off too, even though Groq may be fine. We'd
+   rather lose a convenience than risk an unlimited bill. The form keeps working.
+5. **A saved report stores the inputs, not the results.** Old links pick up price updates and
+   fixes, and there is only one place where costs are worked out. The catch is that a report's
+   figure can change after someone shares it.
 
 ## Limits
 
@@ -62,4 +118,10 @@ On Vercel, each production build updates the database before it builds the app.
 | `npm run test:db`      | Tests against a real Postgres. They empty it, so its name must end in `_test` |
 | `npm run test:e2e`     | Browser tests. Run `npm run build` first                                      |
 
-CI runs all of these on every pull request and every push to `main`.
+CI runs all of these on every pull request and every push to `main`. [TESTS.md](TESTS.md)
+lists every test and how to set up its database.
+
+## More about the project
+
+- **Engineering:** [ARCHITECTURE.md](ARCHITECTURE.md), [TESTS.md](TESTS.md), [PRICING_SOURCES.md](PRICING_SOURCES.md), [MODEL_TIERS.md](MODEL_TIERS.md), [PROMPTS.md](PROMPTS.md)
+- **Business:** [GTM.md](GTM.md), [UNIT_ECONOMICS.md](UNIT_ECONOMICS.md), [LANDING_COPY.md](LANDING_COPY.md), [METRICS.md](METRICS.md)
