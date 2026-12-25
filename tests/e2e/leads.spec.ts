@@ -129,7 +129,8 @@ for (const [outcome, message] of [
     await page.locator("#report-email").fill(uniqueEmail());
     await page.keyboard.press("Enter");
 
-    await expect(page.getByText(message)).toBeVisible();
+    // Focus moves just after the message appears, so wait for it before pressing Tab.
+    await expect(page.locator(":focus")).toContainText(message);
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: /\/r\// })).toBeFocused();
   });
