@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { postJson } from "../api/post-json";
 import { savedLinesSchema } from "../workload/storage";
 import {
   INTAKE_FAILURES,
@@ -14,19 +15,11 @@ const resultSchema = z.discriminatedUnion("ok", [
   z.object({ ok: z.literal(false), failure: z.enum(INTAKE_FAILURES) }),
 ]) satisfies z.ZodType<IntakeResult>;
 
-/** Calls the server from the browser. Any problem becomes a "failed" result. */
-export async function requestIntake(
-  description: string,
-): Promise<IntakeResult> {
-  try {
-    const response = await fetch("/api/intake", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ description } satisfies IntakeRequest),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    return resultSchema.parse(await response.json());
-  } catch {
-    return { ok: false, failure: "failed" };
-  }
-}
+/** Asks the server to turn a description into form lines. */
+export const requestIntake = (description: string): Promise<IntakeResult> =>
+  postJson(
+    "/api/intake",
+    { description } satisfies IntakeRequest,
+    resultSchema,
+    TIMEOUT_MS,
+  );

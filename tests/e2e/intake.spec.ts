@@ -66,6 +66,31 @@ test("a description never silently replaces what the user typed", async ({
   await expect(page.getByLabel("Requests per month")).toHaveValue("77");
 });
 
+test("an answer that arrives after the user moved on never changes their report", async ({
+  page,
+}) => {
+  let answer = () => {};
+  const answered = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("/api/intake", async (route) => {
+    await answered;
+    await route.fulfill({ json: { ok: true, lines: [LINE] } });
+  });
+  await page.goto("/");
+  await page.getByLabel("Describe what you run").fill("A support bot");
+  await page.getByRole("button", { name: "Fill in the form for me" }).click();
+  await page.getByRole("button", { name: "Fill in an example" }).click();
+  await page.getByRole("button", { name: "Show my savings" }).click();
+  await expect(page).toHaveURL("/results");
+  await expect(page.getByRole("heading", { name: /^Workload/ })).toHaveCount(2);
+
+  const response = page.waitForResponse("/api/intake");
+  answer();
+  await (await response).finished();
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /^Workload/ })).toHaveCount(2);
+});
+
 for (const [name, status, body, message] of [
   ["is turned off", 503, { ok: false, failure: "off" }, "turned off right now"],
   [
