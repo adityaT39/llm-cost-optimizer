@@ -196,7 +196,7 @@ export const SCORES: Readonly<Record<string, Scores>> = {
     automationBench: 7.1,
   },
   "qwen3.5-9b": {
-    url: "https://artificialanalysis.ai/models/qwen3-5-9b-non-reasoning",
+    url: "https://artificialanalysis.ai/models/qwen3-5-9b",
     longContext: 70.0,
     terminalBench4: 0.5,
     terminalBench2: 29.2,

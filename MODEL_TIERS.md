@@ -74,7 +74,7 @@ Scores were read on 2026-12-23. Each model name links to the Artificial Analysis
 | [DeepSeek V4.1 Flash](https://artificialanalysis.ai/models/deepseek-v4-1-flash) | 38 | — | 38.8 | — | 35.82 | 53 | — | 75.8 |
 | [Muse Spark Open](https://artificialanalysis.ai/models/muse-spark-open) | — | — | 29.2 | 78.3 | 72 | 8.1 | 76.4 | 41.3 |
 | [Muse Glimmer 30B](https://artificialanalysis.ai/models/muse-glimmer) | 6 | — | 18.8 | 83.3 | 16.43 | 0.5 | 51.7 | 7.1 |
-| [Qwen3.5 9B](https://artificialanalysis.ai/models/qwen3-5-9b-non-reasoning) | — | — | — | 70 | — | 0.5 | 29.2 | — |
+| [Qwen3.5 9B](https://artificialanalysis.ai/models/qwen3-5-9b) | — | — | — | 70 | — | 0.5 | 29.2 | — |
 
 ## Where we used judgment
 

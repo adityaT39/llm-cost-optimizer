@@ -8,6 +8,7 @@ import {
 } from "./scores";
 import {
   CURRENT_MODELS,
+  CUTOFFS,
   getTier,
   MIN_INDEX,
   TASKS,
@@ -97,16 +98,22 @@ ${providers.map(providerSection).join("\n\n")}
 `;
 }
 
+const {
+  chat,
+  documentWork: docs,
+  terminalBench4: terminal,
+  ragNonHallucination: rag,
+  automationBench: automation,
+} = CUTOFFS;
+const basicOnDocuments = `Basic: ${docs.basic}% on GDP.pdf or ${CUTOFFS.longContext.basic}% on AA-LCR.`;
+
 const taskEvidence: Record<TaskType, string> = {
-  chat: "Frontier: Arena text score of 1500 or an Intelligence Index of 55. Strong: 1450 or 30. Otherwise basic.",
-  extraction:
-    "GDP.pdf. Frontier: 40%. Strong: 35%. Basic: 15%, or no published score.",
-  summarisation:
-    "GDP.pdf at 40% for frontier or 35% for strong, and at least 30% non-hallucination for both. Basic: 15% on GDP.pdf or 65% on AA-LCR.",
-  coding:
-    "Terminal-Bench 4.1. Frontier: 60%. Strong: 30%. Basic: 5%, or 40% on Terminal-Bench 2.1.",
-  rag: "Frontier: 60% non-hallucination and 40% on GDP.pdf. Strong: 30% and 35%. Basic: 15% on GDP.pdf or 65% on AA-LCR.",
-  agentic: "AutomationBench-AA. Frontier: 80%. Strong: 50%. Basic: 25%.",
+  chat: `Frontier: Arena text score of ${chat.arenaText.frontier} or an Intelligence Index of ${chat.intelligenceIndex.frontier}. Strong: ${chat.arenaText.strong} or ${chat.intelligenceIndex.strong}. Otherwise basic.`,
+  extraction: `GDP.pdf. Frontier: ${docs.frontier}%. Strong: ${docs.strong}%. Basic: ${docs.basic}%, or no published score.`,
+  summarisation: `GDP.pdf at ${docs.frontier}% for frontier or ${docs.strong}% for strong, and at least ${CUTOFFS.summaryNonHallucination}% non-hallucination for both. ${basicOnDocuments}`,
+  coding: `Terminal-Bench 4.1. Frontier: ${terminal.frontier}%. Strong: ${terminal.strong}%. Basic: ${terminal.basic}%, or ${CUTOFFS.terminalBench2.basic}% on Terminal-Bench 2.1.`,
+  rag: `Frontier: ${rag.frontier}% non-hallucination and ${docs.frontier}% on GDP.pdf. Strong: ${rag.strong}% and ${docs.strong}%. ${basicOnDocuments}`,
+  agentic: `AutomationBench-AA. Frontier: ${automation.frontier}%. Strong: ${automation.strong}%. Basic: ${automation.basic}%.`,
 };
 
 const scoreColumns: [keyof Scores, string][] = [
