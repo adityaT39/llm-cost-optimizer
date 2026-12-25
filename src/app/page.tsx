@@ -8,8 +8,8 @@ export default function Home() {
           Find out what your LLM bill should be
         </h1>
         <p className="text-lg text-muted text-pretty">
-          Tell us what you run on LLM APIs. You&apos;ll see what it costs today,
-          which cheaper models would do the job, and how much you could save.
+          See what your LLM workload costs today, which cheaper models would do
+          the job, and how much you could save each month.
         </p>
       </div>
       <WorkloadForm />
