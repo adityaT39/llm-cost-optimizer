@@ -35,6 +35,7 @@ The cost engine.
 - Current cost: multiplies tokens by the published prices
 - Model downgrade: picks the cheapest model that meets the requirement
 - Model downgrade: compares models on their final cost, not their list price
+- Model downgrade: moves to a model with a higher list price if its caching makes it cheaper
 - Model downgrade: stays with the same provider when two models cost the same
 - Model downgrade: suggests nothing for savings too small to be worth a change
 - Model downgrade: only moves frontier work to another frontier model
@@ -52,6 +53,7 @@ The cost engine.
 - Combined levers: does not double-count savings
 - Combined levers: counts caching on the new model, not the one being replaced
 - Every kind of workload: saves at least as much as the best single lever, and never adds cost
+- Model options: never lists one that beats the recommended plan by more than $1
 - Model options: lists the recommended model and the cheapest alternatives
 - Model options: shows one price for the recommended model, on its card and in the plan
 - Model options: marks the current model
@@ -130,6 +132,13 @@ Money and percentages.
 - `formatMoney`: shows cents only on small amounts
 - Keeps every digit of a published token price
 - Never rounds a saving up to 100%
+
+### `src/lib/reports/share-text.test.ts`
+
+The words on shared links.
+
+- Shares the yearly savings
+- Boasts about a lean bill only when nothing needs attention
 
 ### `src/lib/limits/limits.test.ts`
 
@@ -241,6 +250,7 @@ The plain-English description box.
 - A description fills in the form, for the user to check first
 - A guess stops being marked once the user changes it
 - A description never silently replaces what the user typed
+- An answer that arrives after the user moved on never changes their report
 - The form still works when the AI is turned off
 - The form still works when the AI is used too often
 - The form still works when the AI has used up its daily budget
