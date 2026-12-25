@@ -13,8 +13,9 @@ const TIERS_URL =
 /** Every model the report names or prices, without repeats. */
 const modelsIn = (report: Report): Model[] => [
   ...new Set(
-    report.lines.flatMap(({ currentModel, options }) => [
+    report.lines.flatMap(({ currentModel, options, plan }) => [
       currentModel,
+      ...(plan.routing ? [plan.routing.model] : []),
       ...options.map(({ model }) => model),
     ]),
   ),
@@ -50,6 +51,11 @@ export function Assumptions({ report }: { report: Report }) {
           </a>
           , not from your data. Test a new model on your own prompts before you
           switch.
+        </li>
+        <li>
+          Every model is priced on the token counts you entered. Models that
+          think before they answer can write more tokens, which would cost more
+          than we show.
         </li>
         <li>{describeRouting(tasks)}</li>
         <li>
