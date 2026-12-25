@@ -11,7 +11,10 @@ export const EMPTY_LINE: LineDraft = {
   canWaitShare: "0",
 };
 
-/** A support bot with a long system prompt, and nightly jobs that tag 200,000 tickets a month. */
+/**
+ * A support bot with a long system prompt, and nightly jobs that tag 200,000 tickets
+ * a month. The bot must stay frontier, so the example shows more than a cheap swap.
+ */
 export const EXAMPLE_WORKLOAD: LineDraft[] = [
   {
     modelId: "gpt-6.3-astra",
@@ -19,7 +22,7 @@ export const EXAMPLE_WORKLOAD: LineDraft[] = [
     inputTokens: "3,000",
     outputTokens: "400",
     task: "chat",
-    requirement: "good-enough",
+    requirement: "frontier",
     repeatedPrefixShare: "70",
     canWaitShare: "0",
   },
