@@ -84,6 +84,18 @@ test("large savings show Meterline prominently", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("the example names what committed capacity could save", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Fill in an example" }).click();
+  await showSavings(page);
+
+  await expect(
+    page.getByText(/could take up to another \$\d+ a month off/),
+  ).toBeVisible();
+});
+
 test("small savings are reported honestly", async ({ page }) => {
   await page.goto("/");
   await fillLine(page, {
