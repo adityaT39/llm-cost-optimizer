@@ -3,7 +3,7 @@ import { TASKS } from "../catalog/tiers";
 import { PROVIDERS } from "../catalog/types";
 
 const modelList = MODELS.map(
-  ({ id, name, provider }) => `- ${id}: ${PROVIDERS[provider]} ${name}`,
+  ({ id, name, provider }) => `- ${id}: ${name} (${PROVIDERS[provider]})`,
 ).join("\n");
 
 const taskList = Object.entries(TASKS)
