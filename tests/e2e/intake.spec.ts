@@ -45,6 +45,8 @@ test("a guess stops being marked once the user changes it", async ({
   await answerWith(page, 200, { ok: true, lines: [LINE] });
   await describeWorkload(page);
 
+  // The empty form is there first, and the answer would replace an early edit.
+  await expect(page.getByText("Guessed", { exact: true })).toHaveCount(2);
   await page.getByLabel("Input tokens per request").fill("2500");
   await page.reload();
 
