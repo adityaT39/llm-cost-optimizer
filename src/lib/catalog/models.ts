@@ -1,6 +1,6 @@
 import type { Model, TokenPrice } from "./types";
 
-const CHECKED_ON = "2026-12-23";
+const CHECKED_ON = "2026-12-26";
 
 /** Used where a provider promises no exact value. Both err towards smaller savings. */
 const CAUTIOUS_MIN_TOKENS = 1024;

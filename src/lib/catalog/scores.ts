@@ -1,9 +1,11 @@
 /**
  * Published benchmark results behind the quality tiers.
- * Scores were read from each source page on the date below. A missing score means
+ * Scores were read from each source page on the dates below. A missing score means
  * the page did not publish one, and is never filled in with a guess.
  */
-export const SCORES_CHECKED_ON = "2026-12-23";
+export const SCORES_CHECKED_ON = "2026-12-26";
+/** The Arena page could not be read again on that date, so its scores are older. */
+export const ARENA_CHECKED_ON = "2026-12-23";
 
 export const ARENA_URL = "https://arena.ai/leaderboard/text";
 export const METHODOLOGY_URL =
@@ -73,7 +75,7 @@ export const SCORES: Readonly<Record<string, Scores>> = {
     documentWork: 43.6,
     longContext: 83.3,
     nonHallucination: 40.73,
-    terminalBench4: 61.6,
+    terminalBench4: 62.1,
     automationBench: 81.3,
   },
   "claude-opus-5.6": {
@@ -81,7 +83,7 @@ export const SCORES: Readonly<Record<string, Scores>> = {
     intelligenceIndex: 65,
     documentWork: 42.0,
     nonHallucination: 69.05,
-    terminalBench4: 73.2,
+    terminalBench4: 73.7,
     automationBench: 91.8,
   },
   "claude-sonnet-5.6": {
@@ -98,7 +100,7 @@ export const SCORES: Readonly<Record<string, Scores>> = {
     documentWork: 35.8,
     longContext: 82.7,
     nonHallucination: 65.77,
-    terminalBench4: 33.3,
+    terminalBench4: 34.3,
     automationBench: 45.9,
   },
   "gemini-4-carbon": {
@@ -107,7 +109,7 @@ export const SCORES: Readonly<Record<string, Scores>> = {
     arenaText: 1528,
     documentWork: 41.2,
     nonHallucination: 88.58,
-    terminalBench4: 66.2,
+    terminalBench4: 66.7,
     automationBench: 77.5,
   },
   "gemini-4-neon": {
@@ -121,10 +123,10 @@ export const SCORES: Readonly<Record<string, Scores>> = {
   },
   "gemini-4-hydrogen": {
     url: "https://artificialanalysis.ai/models/gemini-4-hydrogen",
-    intelligenceIndex: 50,
+    intelligenceIndex: 51,
     documentWork: 38.0,
     nonHallucination: 91.52,
-    terminalBench4: 55.1,
+    terminalBench4: 56.1,
     automationBench: 85.4,
   },
   "gemini-3.5-flash-lite": {
@@ -153,10 +155,10 @@ export const SCORES: Readonly<Record<string, Scores>> = {
   },
   "mistral-5-nano": {
     url: "https://artificialanalysis.ai/models/mistral-5-0-nano",
-    intelligenceIndex: 33,
+    intelligenceIndex: 34,
     documentWork: 45.6,
     nonHallucination: 82.37,
-    terminalBench4: 32.8,
+    terminalBench4: 33.8,
     automationBench: 75.2,
   },
   "deepseek-v4-pro": {
@@ -170,10 +172,10 @@ export const SCORES: Readonly<Record<string, Scores>> = {
   },
   "deepseek-flash": {
     url: "https://artificialanalysis.ai/models/deepseek-v4-1-flash",
-    intelligenceIndex: 38,
+    intelligenceIndex: 40,
     documentWork: 38.8,
     nonHallucination: 35.82,
-    terminalBench4: 53.0,
+    terminalBench4: 55.6,
     automationBench: 75.8,
   },
   "muse-spark-open": {

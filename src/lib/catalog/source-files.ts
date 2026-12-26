@@ -1,8 +1,10 @@
+import { EASY_REQUEST_SHARE, ROUTING_SOURCE_URL } from "../engine/assumptions";
 import { MODELS } from "./models";
 import {
   ARENA_URL,
   METHODOLOGY_URL,
   SCORES,
+  ARENA_CHECKED_ON,
   SCORES_CHECKED_ON,
   type Scores,
 } from "./scores";
@@ -127,6 +129,10 @@ const scoreColumns: [keyof Scores, string][] = [
   ["automationBench", "AutomationBench %"],
 ];
 
+const routingShares = (Object.keys(TASKS) as TaskType[])
+  .map((task) => `${TASKS[task]} ${EASY_REQUEST_SHARE[task] * 100}%`)
+  .join(", ");
+
 export function renderModelTiers(): string {
   const tasks = Object.keys(TASKS) as TaskType[];
   return `# Model tiers
@@ -160,7 +166,7 @@ ${table([
 
 ## Evidence
 
-Scores were read on ${SCORES_CHECKED_ON}. Each model name links to the Artificial Analysis page that holds its scores. Arena scores come from the [Arena text leaderboard](${ARENA_URL}). DeepSeek V4 Pro's comes from the "On the frontier" table on the same site. The benchmarks are described in the [Artificial Analysis methodology](${METHODOLOGY_URL}). A dash means no score was published.
+Scores were read on ${SCORES_CHECKED_ON}. Each model name links to the Artificial Analysis page that holds its scores. Arena scores were read on ${ARENA_CHECKED_ON} from the [Arena text leaderboard](${ARENA_URL}). DeepSeek V4 Pro's comes from the "On the frontier" table on the same site. The benchmarks are described in the [Artificial Analysis methodology](${METHODOLOGY_URL}). A dash means no score was published.
 
 ${table([
   ["Model", ...scoreColumns.map(([, label]) => label)],
@@ -181,6 +187,7 @@ ${table([
 - **Most scores use high reasoning settings.** Results at default settings are often lower, and high settings use more output tokens. The Qwen3.5 9B scores are for its reasoning variant.
 - **Missing scores count against a model.** Gemini 3.5 Flash-Lite, DeepSeek V4 Pro, Muse Spark Open and Qwen3.5 9B have no published index, so they stay at basic or below.
 - **Mistral Large 4 ranks below the smaller Mistral 5 models.** It is an older generation, and its scores are lower.
+- **The share of easy requests is an estimate.** Routing sends that share to a basic model. [RouteLLM](${ROUTING_SOURCE_URL}) kept 95% of GPT-4's quality while sending 86% of MT Bench chats and 46% of MMLU questions to a smaller model. Our shares are lower than its chat result and drop where mistakes cost more: ${routingShares}.
 - **Older models have no tier.** They can be chosen as the current model but are never recommended.
 
 A tier says a switch is worth testing. It doesn't replace testing the new model on your own prompts.
