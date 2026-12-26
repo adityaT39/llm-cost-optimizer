@@ -25,7 +25,7 @@ They search "reduce OpenAI API cost", "GPT-4.1 replacement" or "LLM cost calcula
 ## Where they are
 
 - **Reddit:** [r/LLMDevs][llmdevs], about 184,000 members.
-- **Discord:** [Latent Space][latent], about 15,800 members.
+- **Discord:** [Latent Space][latent], about 14,000 members.
 - **Slack:** [MLOps Community][mlops], about 31,000 members.
 - **Newsletters:** Latent Space, and [TLDR AI][tldr] with 1.2 million subscribers.
 - **Hacker News:** Show HN, and threads about model prices.

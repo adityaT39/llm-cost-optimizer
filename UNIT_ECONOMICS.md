@@ -1,7 +1,6 @@
 # Unit economics
 
-Meterline is fictional, so inputs marked "assumed" are our estimates. A customer is worth about **$19,200**, costs about **$8,900** to win in the
-first month, and finding customers pays for itself if **1.8%** of reports lead to a call. Building and running the tool isn't included.
+Meterline is fictional, so inputs marked "assumed" are our estimates. If customers cut half their bill, one is worth **$19,200** and costs **$8,900** to win in the first month. If they cut 86%, as in our example, Meterline **loses money** on each. Building the tool isn't included.
 
 ## What a customer is worth
 
@@ -16,16 +15,23 @@ first month, and finding customers pays for itself if **1.8%** of reports lead t
 | Customer lifetime (assumed)                               |       24 months |
 | **Lifetime gross profit**                                 |     **$19,200** |
 
-- **The tool shrinks its own prize.** Meterline earns on the $5,000 that is left, not
-  the $10,000 the customer spends now.
-- **The margin is thin.** Reselling inference at cost [earns nothing][tunguz], and
-  OpenRouter's gateway charges [5.5%][openrouter]. To sell at 20% off and keep 20%,
-  Meterline must buy at 36% off list: $100 of list price sells for $80 and costs $64.
+- **Why 50%.** Reports often show more, and our example shows 86%. We assume teams move one workload at a time and leave part of the bill alone.
+- **The margin is thin.** Reselling at cost [earns nothing][tunguz], and OpenRouter charges [5.5%][openrouter]. To sell at 20% off and keep 20%, Meterline must buy at 36% off list.
+
+**The tool shrinks its own prize.** Meterline earns only on what is left:
+
+| Bill cut by | Lifetime profit | Reports that must lead to a call | Customers for $1M ARR |
+| ----------- | --------------: | -------------------------------: | --------------------: |
+| 50%         |         $19,200 |                             1.8% |                    21 |
+| 70%         |         $11,520 |                             3.1% |                    35 |
+| 86%         |          $5,376 |                             8.1% |                    75 |
+
+Above 77%, a customer earns less than they cost. So we need customers whose use grows.
 
 ## What a customer costs, by channel
 
 Hours and reports come from [GTM.md](GTM.md). An hour costs $100 and each sales call
-$300 (both assumed). We assume 8% of reports from personal messages lead to a call, because we choose those people for their bills, and 3% of the rest. One call in five
+$300 (both assumed). We assume 8% of reports from personal messages lead to a call, because we pick people with big bills, and 3% of the rest. One call in five
 becomes a customer.
 
 | Channel           | Reports |    Calls | Customers |       Cost | Cost per customer |
@@ -38,7 +44,7 @@ becomes a customer.
 | Shared reports    |       5 |     0.15 |      0.03 |        $45 |            $1,500 |
 | **Total**         | **100** | **4.25** |  **0.85** | **$7,575** |        **$8,912** |
 
-A customer returns 2.2 times their cost and pays it back in 11 months. Three times is the usual target, so the first month is for learning. Later months should cost less as old answers and links keep working.
+At a 50% cut, a customer returns 2.2 times their cost. The target is three.
 
 ## The conversion rates we need
 
@@ -57,21 +63,19 @@ $1M ÷ $48,000 is 21 customers. If one in 24 leaves each month, Meterline must w
 about 1.6 a month, or 29 in all. That takes 146 calls and about 3,430 reports,
 or **190 reports a month**.
 
-All of this would have to be true:
+This would have to be true:
 
-1. **Traffic lasts.** 190 reports a month is nearly twice the first month's plan, long after launch.
-2. **Sharing does more.** At today's 0.63 hours a report, 190 reports take
-   120 hours a month. If shared reports brought in half, that would fall to 60.
-3. **Big bills find us.** The average customer still spends $10,000 a month. At
-   $5,000, Meterline would need 42 customers.
-4. **Usage grows as fast as prices fall.** Revenue is a share of list price, so a
-   price cut shrinks every contract.
+1. **Traffic lasts.** 190 a month is nearly twice the first month's plan.
+2. **Sharing does more.** At 0.63 hours a report, 190 reports take
+   120 hours a month.
+3. **Customers keep half their spend.** See the table above.
+4. **Usage grows as fast as prices fall.** A price cut shrinks every contract.
 
-$1M ARR at a 20% margin is $200,000 a year in gross profit. That pays for a small team, so this can't be Meterline's only source of customers.
+That is only $200,000 a year in gross profit.
 
 ## What we'd check first
 
-The report-to-call rate, then whether Meterline can really buy at 36% off list.
+How much of their bill the first customers really cut, then the report-to-call rate.
 
 [tunguz]: https://www.tomtunguz.com/so-you-want-to-sell-inference/
 [openrouter]: https://research.contrary.com/company/openrouter
