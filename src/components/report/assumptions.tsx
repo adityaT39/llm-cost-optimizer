@@ -3,12 +3,11 @@ import type { Model } from "@/lib/catalog/types";
 import {
   COMMITTED_DISCOUNT,
   EASY_REQUEST_SHARE,
+  ROUTING_SOURCE_URL,
 } from "@/lib/engine/assumptions";
 import type { Report } from "@/lib/engine/types";
 import { formatDate, formatPercent } from "@/lib/format";
-
-const TIERS_URL =
-  "https://github.com/adityaT39/llm-cost-optimizer/blob/main/MODEL_TIERS.md";
+import { TIERS_URL } from "./tiers-url";
 
 /** Every model the report names or prices, without repeats. */
 const modelsIn = (report: Report): Model[] => [
@@ -57,7 +56,13 @@ export function Assumptions({ report }: { report: Report }) {
           think before they answer can write more tokens, which would cost more
           than we show.
         </li>
-        <li>{describeRouting(tasks)}</li>
+        <li>
+          {describeRouting(tasks)} They are our own estimate, set below what{" "}
+          <a href={ROUTING_SOURCE_URL} className="underline underline-offset-4">
+            RouteLLM
+          </a>{" "}
+          measured on chats. Work that must stay frontier is never routed.
+        </li>
         <li>
           Caching savings allow for requests that arrive after the cache has
           expired. We assume requests are spread evenly through the month.
@@ -76,5 +81,5 @@ function describeRouting(tasks: TaskType[]): string {
   const shares = tasks.map(
     (task) => `${formatPercent(EASY_REQUEST_SHARE[task])} for ${TASKS[task]}`,
   );
-  return `For routing, we assume this share of requests is easy enough for a small model: ${new Intl.ListFormat("en-US").format(shares)}. These shares are our own cautious estimate. Work that must stay frontier is never routed.`;
+  return `For routing, we assume this share of requests is easy enough for a small model: ${new Intl.ListFormat("en-US").format(shares)}.`;
 }

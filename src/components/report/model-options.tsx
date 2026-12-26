@@ -2,6 +2,7 @@ import { PROVIDERS } from "@/lib/catalog/types";
 import { explainCheaperOption } from "@/lib/engine/explain";
 import type { LineResult, ModelOption } from "@/lib/engine/types";
 import { formatMoney, formatTokenPrice } from "@/lib/format";
+import { TIERS_URL } from "./tiers-url";
 
 export function ModelOptions({ result }: { result: LineResult }) {
   const { options } = result;
@@ -53,7 +54,18 @@ function Option({ option }: { option: ModelOption }) {
       <dl className="flex flex-col gap-2 text-sm">
         <div>
           <dt className="text-muted">Quality tier</dt>
-          <dd className="capitalize">{option.tier}</dd>
+          <dd>
+            <span className="capitalize">{option.tier}</span>{" "}
+            <a
+              href={TIERS_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="underline underline-offset-4"
+            >
+              Scores
+              <span className="sr-only"> behind {model.name}&apos;s tier</span>
+            </a>
+          </dd>
         </div>
         <div>
           <dt className="text-muted">Price per 1M tokens</dt>
