@@ -72,7 +72,9 @@ pages. [ARCHITECTURE.md](ARCHITECTURE.md) has the diagram and the details.
    lose once caching and batch prices are counted. So the engine prices every allowed
    combination and picks the best, then applies its changes in a fixed order so no saving is
    counted twice. That is harder to explain than adding up four separate savings, but those
-   would overlap.
+   would overlap. It also means routing rarely appears in a plan: at today's prices the
+   cheapest strong model costs about as much as the cheapest basic one, so sending
+   everything to it is simpler. The chart shows what routing would save on its own.
 3. **Quality comes from public benchmarks, not our opinion.** Every model has a tier for each
    task, with a source. Benchmarks can't see your prompts, so some advice will be wrong for
    some teams, and every report says to test first. Letting users run their own prompts

@@ -110,13 +110,13 @@ the services around them.
 These figures assume every visitor uses the AI and asks for an email, which is the
 worst case. Prices and limits were checked in December 2026.
 
-| What gives way first | Now                                                      | At 10,000 a day                                                                                                                                                         |
-| -------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AI calls             | [100 requests and 200,000 tokens a day][groq]            | About 17.5 million tokens. Agree higher limits with Groq, or add a second provider behind `askGroq`.                                                                    |
-| AI spend             | 80 calls a day                                           | About $4 a day at a typical size, and $21 if every call were as large as possible. Replace the call cap with a budget in dollars, counted from the tokens Groq reports. |
-| Email                | [100 a day on Resend's free plan][resend]                | 300,000 a month, from about $215 a month. Send from a queue with retries, so a slow email never delays the visitor.                                                     |
-| Database             | [1 GB on Neon's free plan][neon]                         | About 10 MB a day at 1 KB a report, so 1 GB lasts about three months. Move to a paid plan, use its connection pooler and delete old reports on a schedule.              |
-| Hosting              | [1 million CDN requests a month on Vercel Hobby][vercel] | 300,000 visits a month, each loading several files, passes that. Move to a paid plan.                                                                                   |
+| What gives way first | Now                                                                      | At 10,000 a day                                                                                                                                                         |
+| -------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AI calls             | [100 requests and 200,000 tokens a day, and 8,000 tokens a minute][groq] | About 17.5 million tokens a day, and over 100,000 in a busy minute. Agree higher limits with Groq, or add a second provider behind `askGroq`.                           |
+| AI spend             | 80 calls a day                                                           | About $4 a day at a typical size, and $21 if every call were as large as possible. Replace the call cap with a budget in dollars, counted from the tokens Groq reports. |
+| Email                | [100 a day on Resend's free plan][resend]                                | 300,000 a month, from about $215 a month. Send from a queue with retries, so a slow email never delays the visitor.                                                     |
+| Database             | [1 GB on Neon's free plan][neon]                                         | About 10 MB a day at 1 KB a report, so 1 GB lasts about three months. Move to a paid plan, use its connection pooler and delete old reports on a schedule.              |
+| Hosting              | [1 million CDN requests a month on Vercel Hobby][vercel]                 | 300,000 visits a month, each loading several files, passes that. Move to a paid plan.                                                                                   |
 
 I would also change three things in the code:
 
