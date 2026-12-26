@@ -65,6 +65,31 @@ describe("model downgrade", () => {
     expect(leverNames(result.line)).toEqual(["caching"]);
   });
 
+  it("moves to a model with a higher list price if its caching makes it cheaper", () => {
+    const { levers, options, optimisedMonthlyCost, plan } = optimiseLine(
+      lineWith({
+        modelId: "gemini-4-neon",
+        requestsPerMonth: 1_000_000,
+        inputTokens: 3000,
+        outputTokens: 400,
+        task: "rag",
+        repeatedPrefixShare: 0.95,
+      }),
+    );
+
+    // Neon: 3,000M x $3 + 400M x $15 = $15,000, and it can't cache a prefix this short.
+    // Opus: 2,850M cached at $0.20 + 150M x $4 + 400M x $20 = $9,170.
+    expect(plan.model.id).toBe("claude-opus-5.6");
+    expect(optimisedMonthlyCost).toBeCloseTo(9170, 0);
+    expect(options[0].monthlyCost).toBeCloseTo(optimisedMonthlyCost);
+    expect(levers).toHaveLength(1);
+    expect(levers[0]).toMatchObject({
+      lever: "downgrade",
+      includes: ["caching"],
+      reason: expect.stringContaining("once you cache the repeated input"),
+    });
+  });
+
   it("stays with the same provider when two models cost the same", () => {
     // Sonnet 5.6 and GPT-6.2 Sol have identical prices and coding tiers.
     const options = { task: "coding", modelId: "claude-fable-5.2" } as const;
@@ -245,25 +270,27 @@ describe("combined levers", () => {
   });
 });
 
-describe("every kind of workload", () => {
-  const shares = [0, 0.5, 1];
-  const lines = MODELS.flatMap(({ id: modelId }) =>
-    (Object.keys(TASKS) as TaskType[]).flatMap((task) =>
-      (["frontier", "good-enough", "cheapest"] as const).flatMap(
-        (requirement) =>
-          shares.map((share) =>
-            lineWith({
-              modelId,
-              task,
-              requirement,
-              repeatedPrefixShare: share,
-              canWaitShare: 1 - share,
-            }),
-          ),
+const shares = [0, 0.5, 0.95];
+const lines = MODELS.flatMap(({ id: modelId }) =>
+  (Object.keys(TASKS) as TaskType[]).flatMap((task) =>
+    (["frontier", "good-enough", "cheapest"] as const).flatMap((requirement) =>
+      shares.flatMap((share) =>
+        [100_000, 1_000_000].map((requestsPerMonth) =>
+          lineWith({
+            modelId,
+            task,
+            requirement,
+            requestsPerMonth,
+            repeatedPrefixShare: share,
+            canWaitShare: 1 - share,
+          }),
+        ),
       ),
     ),
-  );
+  ),
+);
 
+describe("every kind of workload", () => {
   it("saves at least as much as the best single lever, and never adds cost", () => {
     for (const line of lines) {
       const result = optimiseLine(line);
@@ -280,6 +307,17 @@ describe("every kind of workload", () => {
 });
 
 describe("model options", () => {
+  it("never lists one that beats the recommended plan by more than $1", () => {
+    for (const line of lines) {
+      const { options, optimisedMonthlyCost } = optimiseLine(line);
+      const cheapest = Math.min(
+        ...options.map(({ monthlyCost }) => monthlyCost),
+      );
+
+      expect(optimisedMonthlyCost).toBeLessThan(cheapest + 1.01);
+    }
+  });
+
   it("lists the recommended model and the cheapest alternatives", () => {
     const { options } = optimiseLine(lineWith({ modelId: "gpt-6.3-astra" }));
 

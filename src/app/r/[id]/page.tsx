@@ -8,7 +8,7 @@ import { ShareButtons } from "@/components/share/share-buttons";
 import { optimise } from "@/lib/engine/optimise";
 import { formatMoney } from "@/lib/format";
 import { loadWorkload } from "@/lib/reports/load-workload";
-import { getShareText } from "@/lib/reports/share-text";
+import { getShareText, needsAttention } from "@/lib/reports/share-text";
 import { getSiteUrl } from "@/lib/site-url";
 
 type Props = PageProps<"/r/[id]">;
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description =
     report.monthlySavings > 0
       ? `${today}, ${formatMoney(report.optimisedMonthlyCost)} after the changes in this report. Check your own bill for free.`
-      : `${today}, with nothing worth changing. Check your own bill for free.`;
+      : `${today}, with ${needsAttention(report) ? "no cheaper option found" : "nothing worth changing"}. Check your own bill for free.`;
   return {
     title,
     description,

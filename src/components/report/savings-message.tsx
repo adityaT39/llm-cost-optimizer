@@ -8,6 +8,7 @@ import {
 import { toWorkload } from "@/lib/engine/to-workload";
 import type { Report } from "@/lib/engine/types";
 import { formatMoney, formatPercent } from "@/lib/format";
+import { needsAttention } from "@/lib/reports/share-text";
 
 /** What to do next. How loudly it mentions Meterline depends on the savings. */
 export function SavingsMessage({
@@ -67,11 +68,10 @@ export function SavingsMessage({
 }
 
 function LowSavingsText({ report }: { report: Report }) {
-  const hasWarnings = report.lines.some(({ warnings }) => warnings.length > 0);
   const isLean = report.monthlySavings === 0;
 
   // "Keep what you have" is bad advice for a model that is about to shut down.
-  if (isLean && hasWarnings) {
+  if (needsAttention(report)) {
     return (
       <>
         <h2 className="text-xl font-semibold">

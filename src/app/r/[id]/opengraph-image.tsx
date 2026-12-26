@@ -5,6 +5,7 @@ import {
 import { optimise } from "@/lib/engine/optimise";
 import { formatMoney } from "@/lib/format";
 import { loadWorkload } from "@/lib/reports/load-workload";
+import { needsAttention } from "@/lib/reports/share-text";
 
 export const alt = "What this team could save on LLM APIs";
 export const size = PREVIEW_SIZE;
@@ -19,13 +20,13 @@ export default async function Image({
   const workload = await loadWorkload((await params).id);
   if (!workload) return new Response("Report not found", { status: 404 });
 
-  const { annualSavings, currentMonthlyCost, optimisedMonthlyCost } =
-    optimise(workload);
+  const report = optimise(workload);
+  const { annualSavings, currentMonthlyCost, optimisedMonthlyCost } = report;
   if (annualSavings === 0) {
     return createPreviewImage({
       lead: `${formatMoney(currentMonthlyCost)} a month on LLM APIs`,
-      headline: "Nothing to cut",
-      footer: "Is your bill this lean? Check it for free.",
+      headline: needsAttention(report) ? "No cheaper option" : "Nothing to cut",
+      footer: "What about yours? Check it for free.",
     });
   }
   return createPreviewImage({

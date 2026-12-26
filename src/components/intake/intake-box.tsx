@@ -1,4 +1,4 @@
-import { type SubmitEvent, useState } from "react";
+import { type SubmitEvent, useEffect, useRef, useState } from "react";
 import { buttonStyles } from "@/components/button-styles";
 import {
   type IntakeFailure,
@@ -39,9 +39,17 @@ export function IntakeBox({
 }) {
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<Status>({ name: "idle" });
+  const isOnScreen = useRef(false);
   const isLoading = status.name === "loading";
   const length = description.trim().length;
   const isTooLong = length > MAX_DESCRIPTION_LENGTH;
+
+  useEffect(() => {
+    isOnScreen.current = true;
+    return () => {
+      isOnScreen.current = false;
+    };
+  }, []);
 
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
@@ -53,7 +61,10 @@ export function IntakeBox({
 
     setStatus({ name: "loading" });
     const result = await requestIntake(description);
-    if (result.ok) {
+    if (!isOnScreen.current) {
+      // The user moved on. Filling in the form now would change their report unseen.
+      setStatus({ name: "idle" });
+    } else if (result.ok) {
       onLines(result.lines);
       setStatus({ name: "done", lineCount: result.lines.length });
     } else {
@@ -81,7 +92,7 @@ export function IntakeBox({
         placeholder={PLACEHOLDER}
         value={description}
         onChange={(event) => setDescription(event.target.value)}
-        aria-describedby="description-hint"
+        aria-describedby={`description-hint${isTooLong ? " description-error" : ""}`}
         className="w-full rounded-lg border border-field bg-surface p-3 placeholder:text-muted"
       />
       <p id="description-hint" className="text-sm text-muted">
@@ -89,7 +100,7 @@ export function IntakeBox({
         passwords and API keys.
       </p>
       {isTooLong && (
-        <p className="font-medium text-danger">
+        <p id="description-error" className="font-medium text-danger">
           Your text is{" "}
           {(length - MAX_DESCRIPTION_LENGTH).toLocaleString("en-US")} characters
           too long. Shorten it before you continue.

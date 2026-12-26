@@ -18,6 +18,18 @@ const taskName = (line: WorkloadLine) =>
   // Keeps acronyms such as "RAG" in capitals.
   TASKS[line.task].replace(/^[A-Z](?=[a-z])/, (letter) => letter.toLowerCase());
 
+const STEPS = {
+  caching: "cache the repeated input",
+  batch: "use batch prices for work that can wait",
+};
+
+const joinSteps = (levers: Lever[]) =>
+  new Intl.ListFormat("en-US").format(
+    levers.flatMap((lever) =>
+      lever === "caching" || lever === "batch" ? [STEPS[lever]] : [],
+    ),
+  );
+
 /** The recommended change in a few words, such as "Switch to X and use batch prices". */
 export function describePlan(
   { model, routing, caching, batch }: ServingPlan,
@@ -26,8 +38,8 @@ export function describePlan(
   const steps = [
     model.id !== currentModel.id && `switch to ${model.name}`,
     routing && `send easy requests to ${routing.model.name}`,
-    caching && "cache the repeated input",
-    batch && "use batch prices for work that can wait",
+    caching && STEPS.caching,
+    batch && STEPS.batch,
   ].filter((step) => typeof step === "string");
   if (steps.length === 0) {
     return currentModel.shutsDownOn
@@ -41,13 +53,17 @@ export function describePlan(
 
 /** One sentence on what a lever changes in the recommended plan, and why it saves money. */
 export function explainLever(
-  lever: Lever,
+  { lever, includes }: Pick<AppliedLever, "lever" | "includes">,
   line: WorkloadLine,
   { model, routing }: ServingPlan,
 ): string {
   switch (lever) {
-    case "downgrade":
-      return `${model.name} is rated ${getTier(model.id, line.task)} for ${taskName(line)}, which meets your requirement at a lower price.`;
+    case "downgrade": {
+      const rating = `${model.name} is rated ${getTier(model.id, line.task)} for ${taskName(line)}, which meets your requirement`;
+      return includes.length === 0
+        ? `${rating} at a lower price.`
+        : `${rating}. Its list price saves you nothing, but it costs less once you ${joinSteps(includes)}.`;
+    }
     case "routing":
       return `We assume ${percent(routing?.easyShare ?? 0)} of these requests are easy enough for ${routing?.model.name}, while the rest stay on ${model.name}.`;
     case "caching":

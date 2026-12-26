@@ -107,11 +107,39 @@ const usesLever: Record<Lever, (plan: ServingPlan, current: Model) => boolean> =
     batch: ({ batch }) => batch,
   };
 
+const usedLevers = (plan: ServingPlan, currentModel: Model) =>
+  LEVERS.filter((lever) => usesLever[lever](plan, currentModel));
+
 /**
- * Splits a plan's saving between its levers, or returns null if any lever in it
- * isn't worth using.
+ * The levers a plan uses, in the order they are priced. Each inner list is priced
+ * as one step and credited to its first lever.
  *
- * Each lever is priced on top of the ones before it, so savings never overlap and
+ * A new model can cost more at list price and still win once its caching and batch
+ * prices count. The switch only pays because of them, so they are one step.
+ */
+function pricingSteps(
+  line: WorkloadLine,
+  currentModel: Model,
+  target: ServingPlan,
+): Lever[][] {
+  const used = usedLevers(target, currentModel);
+  const switchSaving =
+    listCost(line, currentModel) - listCost(line, target.model);
+  if (
+    !used.includes("downgrade") ||
+    switchSaving >= SMALLEST_SAVING_WORTH_A_CHANGE
+  ) {
+    return used.map((lever) => [lever]);
+  }
+  const withSwitch = used.filter((lever) => lever !== "routing");
+  return used.includes("routing") ? [withSwitch, ["routing"]] : [withSwitch];
+}
+
+/**
+ * Splits a plan's saving between its levers, or returns null if any step in it
+ * isn't worth taking.
+ *
+ * Each step is priced on top of the ones before it, so savings never overlap and
  * always add up to the drop in cost. The model comes first because cache and batch
  * prices belong to a model, so savings on a model being replaced aren't real.
  * Routing then decides which requests stay on it. Caching and batch come last
@@ -126,13 +154,15 @@ function priceLevers(
   let cost = listCost(line, currentModel);
   const levers: PricedPlan["levers"] = [];
 
-  for (const lever of LEVERS) {
-    if (!usesLever[lever](target, currentModel)) continue;
-    plan = applyLever[lever](plan, target);
+  for (const [lever, ...includes] of pricingSteps(line, currentModel, target)) {
+    plan = [lever, ...includes].reduce(
+      (current, next) => applyLever[next](current, target),
+      plan,
+    );
     const nextCost = monthlyCost(line, plan);
     const monthlySavings = cost - nextCost;
     if (monthlySavings < SMALLEST_SAVING_WORTH_A_CHANGE) return null;
-    levers.push({ lever, monthlySavings });
+    levers.push({ lever, includes, monthlySavings });
     cost = nextCost;
   }
   return { plan, cost, levers };
@@ -142,7 +172,7 @@ function priceLevers(
 function disruption(
   line: WorkloadLine,
   currentModel: Model,
-  { plan, levers }: PricedPlan,
+  { plan }: PricedPlan,
 ): number[] {
   const tier = getTier(plan.model.id, line.task);
   const newProviders = new Set(
@@ -154,7 +184,7 @@ function disruption(
     plan.model.id === currentModel.id ? 0 : 1,
     newProviders.size,
     tier ? TIERS.indexOf(tier) : 0,
-    levers.length,
+    usedLevers(plan, currentModel).length,
   ];
 }
 
@@ -253,7 +283,7 @@ export function optimiseLine(line: WorkloadLine): LineResult {
   const { plan, cost, levers: pricedLevers } = bestPlan(line, currentModel);
   const levers = pricedLevers.map((lever) => ({
     ...lever,
-    reason: explainLever(lever.lever, line, plan),
+    reason: explainLever(lever, line, plan),
   }));
   const options = modelOptions(line, currentModel, plan.model);
   const warnings = explainWarnings(line, currentModel, plan, options);

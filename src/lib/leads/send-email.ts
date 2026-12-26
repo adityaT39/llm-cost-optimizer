@@ -1,6 +1,8 @@
 import { z } from "zod";
 import type { Report } from "../engine/types";
+import { describeError } from "../api/respond";
 import { formatMoney } from "../format";
+import { needsAttention } from "../reports/share-text";
 import type { EmailOutcome, LeadKind } from "./contract";
 
 const RESEND_URL = "https://api.resend.com/emails";
@@ -20,7 +22,9 @@ export function writeEmail(kind: LeadKind, report: Report, reportUrl: string) {
   const subject =
     report.monthlySavings > 0
       ? `Your LLM report: save ${formatMoney(report.annualSavings)} a year`
-      : "Your LLM report: you already pay about as little as you can";
+      : needsAttention(report)
+        ? "Your LLM report: nothing cheaper, but check the warnings"
+        : "Your LLM report: you already pay about as little as you can";
   const paragraphs = [
     `You spend about ${formatMoney(report.currentMonthlyCost)} a month on LLM APIs, and could spend ${formatMoney(report.optimisedMonthlyCost)}.`,
     NEXT_STEP[kind],
@@ -47,13 +51,19 @@ async function isRestricted(response: Response): Promise<boolean> {
   return error.success && error.data.name === "validation_error";
 }
 
+/** `detail` must never hold an address or a key, because it is logged. */
+function logFailure(detail: string): EmailOutcome {
+  console.error(JSON.stringify({ event: "email", detail }));
+  return "failed";
+}
+
 /** Sends an email. A failure is an outcome, not an error: the report is saved. */
 export async function sendEmail(
   to: string,
   email: ReturnType<typeof writeEmail>,
 ): Promise<EmailOutcome> {
   const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) return "failed";
+  if (!apiKey) return logFailure("no API key");
 
   try {
     const response = await fetch(RESEND_URL, {
@@ -70,8 +80,10 @@ export async function sendEmail(
       }),
     });
     if (response.ok) return "sent";
-    return (await isRestricted(response)) ? "restricted" : "failed";
-  } catch {
-    return "failed";
+    return (await isRestricted(response))
+      ? "restricted"
+      : logFailure(`Resend answered ${response.status}`);
+  } catch (error) {
+    return logFailure(describeError(error));
   }
 }
