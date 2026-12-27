@@ -119,24 +119,26 @@ describe("toLine", () => {
 });
 
 describe("POST /api/intake", () => {
-  const groq = vi.fn<typeof fetch>();
+  const gemini = vi.fn<typeof fetch>();
   const log = vi.spyOn(console, "info").mockImplementation(() => {});
 
   beforeEach(() => {
-    vi.stubGlobal("fetch", groq);
-    vi.stubEnv("GROQ_API_KEY", "test-key");
+    vi.stubGlobal("fetch", gemini);
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
     vi.stubEnv("DATABASE_URL", "postgres://unused");
   });
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
-    groq.mockReset();
+    gemini.mockReset();
     log.mockClear();
   });
 
-  const groqAnswers = (content: string) =>
-    groq.mockResolvedValue(
-      Response.json({ choices: [{ message: { content } }] }),
+  const geminiAnswers = (content: string) =>
+    gemini.mockResolvedValue(
+      Response.json({
+        candidates: [{ content: { parts: [{ text: content }] } }],
+      }),
     );
 
   const send = (body: unknown) =>
@@ -153,7 +155,7 @@ describe("POST /api/intake", () => {
   };
 
   it("returns form lines for a good answer", async () => {
-    groqAnswers(outputWith({}));
+    geminiAnswers(outputWith({}));
 
     const response = await send({ description: "A support bot" });
 
@@ -164,27 +166,30 @@ describe("POST /api/intake", () => {
     });
   });
 
-  it("asks for strict JSON and caps the length of the answer", async () => {
-    groqAnswers(outputWith({}));
+  it("asks for JSON in our schema and caps the length of the answer", async () => {
+    geminiAnswers(outputWith({}));
     await send({ description: "A support bot" });
 
-    const body = JSON.parse(groq.mock.calls[0][1]?.body as string);
-    expect(body.response_format.json_schema.strict).toBe(true);
-    expect(body.max_completion_tokens).toBeLessThanOrEqual(2000);
+    const body = JSON.parse(gemini.mock.calls[0][1]?.body as string);
+    expect(body.generationConfig).toMatchObject({
+      responseMimeType: "application/json",
+      responseJsonSchema: JSON.parse(JSON.stringify(OUTPUT_JSON_SCHEMA)),
+    });
+    expect(body.generationConfig.maxOutputTokens).toBeLessThanOrEqual(2000);
   });
 
   it("says the AI is off, and calls nothing, when there is no key", async () => {
-    vi.stubEnv("GROQ_API_KEY", "");
+    vi.stubEnv("GEMINI_API_KEY", "");
 
     expect(await failureFor({ description: "A bot" })).toEqual([503, "off"]);
-    expect(groq).not.toHaveBeenCalled();
+    expect(gemini).not.toHaveBeenCalled();
   });
 
   it("stays off without a database, because the spend cap needs one", async () => {
     vi.stubEnv("DATABASE_URL", "");
 
     expect(await failureFor({ description: "A bot" })).toEqual([503, "off"]);
-    expect(groq).not.toHaveBeenCalled();
+    expect(gemini).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -193,26 +198,33 @@ describe("POST /api/intake", () => {
     ["is missing", null],
   ])("never calls the AI when the description %s", async (_, body) => {
     expect(await failureFor(body)).toEqual([400, "invalid-description"]);
-    expect(groq).not.toHaveBeenCalled();
+    expect(gemini).not.toHaveBeenCalled();
   });
 
   it("reports output that breaks the schema as a failure", async () => {
-    groqAnswers(outputWith({ modelId: "gpt-9" }));
+    geminiAnswers(outputWith({ modelId: "gpt-9" }));
     expect(await failureFor({ description: "A bot" })).toEqual([502, "failed"]);
   });
 
   it("reports a timeout as a failure", async () => {
-    groq.mockRejectedValue(new DOMException("Timed out", "TimeoutError"));
+    gemini.mockRejectedValue(new DOMException("Timed out", "TimeoutError"));
     expect(await failureFor({ description: "A bot" })).toEqual([502, "failed"]);
   });
 
   it("reports a used-up rate limit as busy", async () => {
-    groq.mockResolvedValue(new Response("", { status: 429 }));
+    gemini.mockResolvedValue(new Response("", { status: 429 }));
     expect(await failureFor({ description: "A bot" })).toEqual([429, "busy"]);
   });
 
+  it("reports a blocked answer, which has no text, as a failure", async () => {
+    gemini.mockResolvedValue(
+      Response.json({ promptFeedback: { blockReason: "SAFETY" } }),
+    );
+    expect(await failureFor({ description: "A bot" })).toEqual([502, "failed"]);
+  });
+
   it("says so when it finds no workloads", async () => {
-    groqAnswers(JSON.stringify({ workloads: [] }));
+    geminiAnswers(JSON.stringify({ workloads: [] }));
     expect(await failureFor({ description: "Hello" })).toEqual([
       422,
       "unclear",
@@ -220,7 +232,7 @@ describe("POST /api/intake", () => {
   });
 
   it("logs a request ID but never the description or the key", async () => {
-    groqAnswers(outputWith({}));
+    geminiAnswers(outputWith({}));
     const response = await send({ description: "Ask jo@example.com" });
 
     const logged = log.mock.calls.flat().join();
@@ -231,7 +243,7 @@ describe("POST /api/intake", () => {
 
 it("never logs an error that could quote the text or the key", async () => {
   const log = vi.spyOn(console, "info").mockImplementation(() => {});
-  vi.stubEnv("GROQ_API_KEY", "test-key");
+  vi.stubEnv("GEMINI_API_KEY", "test-key");
   vi.stubEnv("DATABASE_URL", "postgres://unused");
   vi.stubGlobal("fetch", async () => new Response("secret text from the user"));
 

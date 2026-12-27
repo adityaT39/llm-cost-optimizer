@@ -29,8 +29,8 @@ Under the button: Free. No login. See your results before you give an email.
 
 ### Is my data stored?
 
-Only if you save or share a report. Until then, your numbers stay in your browser. If you use the description box, your text goes to Groq, which runs the AI
-model, and we don't keep a copy. If you save a report, we store its numbers and the
+Only if you save or share a report. Until then, your numbers stay in your browser. If you use the description box, your text goes to Google's Gemini AI. We don't keep a copy, but Google may use it to
+improve its products. If you save a report, we store its numbers and the
 contact details you enter. Anyone with the link can see the models, volumes and
 savings, but never your email, company, role or spend band. To stop abuse, we also count uses by IP address and email address for a short time.
 

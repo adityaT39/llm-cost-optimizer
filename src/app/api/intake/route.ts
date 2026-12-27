@@ -8,7 +8,7 @@ import {
   type IntakeResult,
   MAX_DESCRIPTION_LENGTH,
 } from "@/lib/intake/contract";
-import { askGroq, GroqError } from "@/lib/intake/groq";
+import { askGemini, GeminiError } from "@/lib/intake/gemini";
 import { parseOutput } from "@/lib/intake/output-schema";
 import { toLine } from "@/lib/intake/to-lines";
 import { countUse } from "@/lib/limits/limits";
@@ -58,7 +58,7 @@ export async function POST(request: Request) {
     return fail("invalid-description", "empty, too long or not JSON");
   }
 
-  const apiKey = process.env.GROQ_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return fail("off", "no API key");
   // Without a database we can't count calls, so the spend cap would not hold.
   if (!hasDatabase()) return fail("off", "no database");
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
     const block = await findBlock(request);
     if (block) return fail(block, "limit reached");
 
-    const workloads = parseOutput(await askGroq(description, apiKey));
+    const workloads = parseOutput(await askGemini(description, apiKey));
     if (!workloads) return fail("failed", "output broke the schema");
     if (workloads.length === 0) return fail("unclear", "no workloads found");
     return respond<IntakeResult>(
@@ -78,8 +78,8 @@ export async function POST(request: Request) {
   } catch (error) {
     // Our own messages are safe to log. Others can quote the text or the key.
     const detail =
-      error instanceof GroqError ? error.message : describeError(error);
-    const isBusy = error instanceof GroqError && error.status === 429;
+      error instanceof GeminiError ? error.message : describeError(error);
+    const isBusy = error instanceof GeminiError && error.status === 429;
     return fail(isBusy ? "busy" : "failed", detail);
   }
 }

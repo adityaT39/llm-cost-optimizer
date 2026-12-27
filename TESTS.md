@@ -1,7 +1,7 @@
 # Tests
 
 CI runs every test below on each pull request and each push to `main`. No test
-calls Groq or Resend, so they need no keys and cost nothing. You need Node.js 22 or
+calls Gemini or Resend, so they need no keys and cost nothing. You need Node.js 22 or
 later. Run `npm install` first.
 
 | Kind     | Command            | Needs                                                                                 |
@@ -82,13 +82,14 @@ Validating LLM output, and the intake endpoint.
 - `toLine`: asks the user to check a volume that was converted to a month
 - `toLine`: leaves unknown models and volumes blank, so the form asks for them
 - `POST /api/intake`: returns form lines for a good answer
-- `POST /api/intake`: asks for strict JSON and caps the length of the answer
+- `POST /api/intake`: asks for JSON in our schema and caps the length of the answer
 - `POST /api/intake`: says the AI is off, and calls nothing, when there is no key
 - `POST /api/intake`: stays off without a database, because the spend cap needs one
 - `POST /api/intake`: never calls the AI when the description is empty, too long or malformed
 - `POST /api/intake`: reports output that breaks the schema as a failure
 - `POST /api/intake`: reports a timeout as a failure
 - `POST /api/intake`: reports a used-up rate limit as busy
+- `POST /api/intake`: reports a blocked answer, which has no text, as a failure
 - `POST /api/intake`: says so when it finds no workloads
 - `POST /api/intake`: logs a request ID but never the description or the key
 - Never logs an error that could quote the text or the key
@@ -167,7 +168,7 @@ This file.
 
 ## Database tests
 
-These use a real Postgres. Groq and Resend are replaced with stand-ins.
+These use a real Postgres. Gemini and Resend are replaced with stand-ins.
 
 ### `src/lib/limits/limits.db.test.ts`
 

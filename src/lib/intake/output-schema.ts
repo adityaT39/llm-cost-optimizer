@@ -31,8 +31,8 @@ const outputSchema = z.strictObject({
 });
 
 /**
- * The schema sent to the AI service. Limits aren't in it, because the service
- * doesn't say that it enforces them. `parseOutput` checks those.
+ * The schema sent to the AI service. Limits aren't in it, because we don't rely on
+ * the service to enforce them. `parseOutput` checks those.
  */
 export const OUTPUT_JSON_SCHEMA = z.toJSONSchema(outputSchema);
 
