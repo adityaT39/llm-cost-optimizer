@@ -7,8 +7,8 @@ behind the tool, is fictional.
 
 **Try it:** https://llm-cost-optimizer-eight-ochre.vercel.app
 
-**Watch it:** [demo video](docs/demo.mp4), 89 seconds with captions and no sound. It shows
-the form and the report.
+**Watch it:** [demo video](docs/demo.mp4), 106 seconds with captions and no sound. It
+shows the form, the report and a public link.
 
 | Describe what you run                                                                            | See what you could save                                                                        |
 | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
