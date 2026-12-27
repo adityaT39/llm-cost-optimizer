@@ -45,7 +45,7 @@ Dates are in Indian Standard Time.
 ## Day 6 — 2026-12-27
 
 **Hours worked:** Not recorded  
-**Shipped today:** Rechecked every price and benchmark score, corrected the unit economics after an audit against the brief, and and moved the description box from Groq to Gemini.  
+**Shipped today:** Rechecked every price and benchmark score, corrected the unit economics after an audit against the brief, and moved the description box from Groq to Gemini.  
 **Learned:** Each app needs its own database.  
 **Stuck on:** Groq's sign-in failed, so we moved to Gemini.  
 **Tomorrow:** Nothing. This is the last day.
@@ -62,5 +62,5 @@ The brief allows no questions during the week, so we chose these ourselves.
 6. **Book a call:** the button saves a request and says Meterline is fictional.
 7. **Shared reports:** role and spend band are hidden, along with email and company name.
 8. **Model sizes:** a provider that sells fewer than three sizes is listed with all it has.
-9. **Demo video:** 2 to 3 minutes, unlisted on YouTube.
+9. **Demo video:** a short captioned recording, kept in the repo so the link needs no account.
 10. **No email domain:** report emails reach only the site's owner. Everyone else gets the link on screen.
