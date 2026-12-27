@@ -7,6 +7,9 @@ behind the tool, is fictional.
 
 **Try it:** https://llm-cost-optimizer-eight-ochre.vercel.app
 
+**Watch it:** [demo video](docs/demo.mp4), 89 seconds with captions and no sound. It shows
+the form and the report.
+
 | Describe what you run                                                                            | See what you could save                                                                        |
 | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
 | ![The home page, with a box for describing a workload above the form](docs/screenshots/form.png) | ![A report showing yearly savings and the spend before and after](docs/screenshots/report.png) |

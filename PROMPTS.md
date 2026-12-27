@@ -252,4 +252,10 @@ Sent to Gemini as the JSON schema its answer must follow, then checked again in 
 
 ## What we tried that didn't work
 
-To be written after testing with a live key.
+A review of the prompt and code found these. The prompt had not been tested with a
+live model when this was written.
+
+- **Trusting the period.** "A nightly job that tags 200k tickets" was read as 200,000 a day, or about 6 million a month. It can also mean 200,000 a month, so the form showed a number that could be 30 times too high as if it were certain. Every volume that isn't given per month is now marked as guessed.
+- **Asking for a percentage "from 0 to 100".** An answer of 0.7 fits that range but means 70%. The prompt now asks for a whole number, "such as 70 and not 0.7".
+- **Asking for the number "exactly as written".** That doesn't say what to do when no period is given. The prompt now says not to convert, and to return null.
+- **Writing the provider before each model name.** It gave names such as "Mistral Mistral Large 4". The list now says "Mistral Large 4 (Mistral)".
