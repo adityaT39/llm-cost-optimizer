@@ -36,7 +36,7 @@ The same check led to three changes in the wording. Percentages must be whole nu
 
 Later we wrote model names as "Name (Provider)", because the first list repeated some names, as in "Mistral Mistral".
 
-These changes came from reading the prompt and testing the code with prepared answers. The prompt had not been tested with the live model when I wrote this.
+These changes came from reading the prompt and testing the code with prepared answers. The live model was only connected on the last day. It got three of four test descriptions right. In the fourth it guessed that 70% of the input repeats, with nothing in the text to suggest it, and that is not fixed yet.
 
 ## 4. How we used AI coding tools
 
