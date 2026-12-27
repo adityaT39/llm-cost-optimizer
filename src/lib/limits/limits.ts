@@ -10,7 +10,6 @@ export const LIMITS = {
   /**
    * Calls to the AI from the whole site. This is the hard daily spend cap: a
    * test proves that even the largest possible calls stay far below $5 a day.
-   * It also sits below the 100 calls a day in Groq's free plan.
    */
   intakePerDay: { max: 80, windowSeconds: DAY },
   /** Forms sent by one visitor. */

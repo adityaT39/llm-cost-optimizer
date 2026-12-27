@@ -36,7 +36,7 @@ fill it in.
 | Variable         | What it turns on                                                                                   |
 | ---------------- | -------------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`   | Saved reports, public links and contact forms. Any Postgres works; we use [Neon](https://neon.com) |
-| `GROQ_API_KEY`   | The plain-English description box. It also needs `DATABASE_URL`, which counts its daily limit      |
+| `GEMINI_API_KEY` | The plain-English description box. It also needs `DATABASE_URL`, which counts its daily limit      |
 | `RESEND_API_KEY` | The report email. Without it, visitors get the link on screen                                      |
 | `EMAIL_FROM`     | The sender's address, on a domain verified in Resend                                               |
 
@@ -80,7 +80,7 @@ pages. [ARCHITECTURE.md](ARCHITECTURE.md) has the diagram and the details.
    some teams, and every report says to test first. Letting users run their own prompts
    would be better, but costs money on every visit.
 4. **The AI stops when we can't count its calls.** The daily limit lives in Postgres. If the
-   database is down, the description box turns off too, even though Groq may be fine. We'd
+   database is down, the description box turns off too, even though Gemini may be fine. We'd
    rather lose a convenience than risk an unlimited bill. The form keeps working.
 5. **A saved report stores the inputs, not the results.** Old links pick up price updates and
    fixes, and there is only one place where costs are worked out. The catch is that a report's
@@ -99,6 +99,9 @@ pages. [ARCHITECTURE.md](ARCHITECTURE.md) has the diagram and the details.
 
 - **Spend:** 80 of the largest possible AI calls cost less than $1, and a test
   checks that. The limit for the key is $5 a day.
+- **Free AI plan:** Google may use free-plan text to improve its products, and the
+  box says so. Google's terms also require a paid plan for visitors in the EEA,
+  Switzerland and the UK, so a real launch needs one.
 - **Counting:** the counts live in Postgres and go up before each AI call, so
   failed calls count and simultaneous calls can't slip past. If the count can't
   be read, the AI isn't called.

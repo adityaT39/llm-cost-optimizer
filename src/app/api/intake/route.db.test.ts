@@ -2,19 +2,19 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { countUse, LIMITS } from "@/lib/limits/limits";
 import { POST } from "./route";
 
-const groq = vi.fn<typeof fetch>();
+const gemini = vi.fn<typeof fetch>();
 
 beforeEach(() => {
-  vi.stubGlobal("fetch", groq);
-  vi.stubEnv("GROQ_API_KEY", "test-key");
+  vi.stubGlobal("fetch", gemini);
+  vi.stubEnv("GEMINI_API_KEY", "test-key");
   vi.spyOn(console, "info").mockImplementation(() => {});
-  groq.mockImplementation(async () => new Response("", { status: 500 }));
+  gemini.mockImplementation(async () => new Response("", { status: 500 }));
 });
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
-  groq.mockReset();
+  gemini.mockReset();
 });
 
 const send = async (visitor: string) => {
@@ -33,7 +33,7 @@ it("stops one visitor at the hourly limit, but not other visitors", async () => 
   for (let call = 0; call < max; call++) await send("203.0.113.1");
 
   expect(await send("203.0.113.1")).toEqual([429, "limited"]);
-  expect(groq).toHaveBeenCalledTimes(max);
+  expect(gemini).toHaveBeenCalledTimes(max);
   expect(await send("203.0.113.2")).toEqual([502, "failed"]);
 });
 
@@ -43,7 +43,7 @@ it("stops calling the AI once the daily cap is reached", async () => {
   }
 
   expect(await send("203.0.113.1")).toEqual([503, "capped"]);
-  expect(groq).not.toHaveBeenCalled();
+  expect(gemini).not.toHaveBeenCalled();
 });
 
 it("counts failed calls too, because they can still cost money", async () => {
@@ -60,5 +60,5 @@ it("doesn't call the AI when the count can't be read", async () => {
   vi.spyOn(limits, "countUse").mockRejectedValue(new Error("database down"));
 
   expect(await send("203.0.113.1")).toEqual([502, "failed"]);
-  expect(groq).not.toHaveBeenCalled();
+  expect(gemini).not.toHaveBeenCalled();
 });

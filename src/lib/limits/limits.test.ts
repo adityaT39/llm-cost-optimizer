@@ -1,13 +1,13 @@
 import { expect, it } from "vitest";
 import { MAX_DESCRIPTION_LENGTH } from "../intake/contract";
-import { MAX_OUTPUT_TOKENS } from "../intake/groq";
+import { MAX_OUTPUT_TOKENS } from "../intake/gemini";
 import { OUTPUT_JSON_SCHEMA } from "../intake/output-schema";
 import { SYSTEM_PROMPT, wrapDescription } from "../intake/prompt";
 import { LIMITS } from "./limits";
 
-/** Dollars per million tokens for openai/gpt-oss-20b, from console.groq.com/docs. */
-const INPUT_PRICE = 0.17;
-const OUTPUT_PRICE = 0.36;
+/** Dollars per million tokens for Gemini 3.5 Flash-Lite, from PRICING_SOURCES.md. */
+const INPUT_PRICE = 0.3;
+const OUTPUT_PRICE = 2.5;
 
 it("can't spend $5 a day, even if every call is as large as possible", () => {
   // A token is at least one byte, and a character is at most three here.

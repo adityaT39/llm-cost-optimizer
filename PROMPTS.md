@@ -3,7 +3,7 @@
 Overtoken uses an LLM in one place: turning a visitor's description into form
 lines. Costs and recommendations are ordinary code.
 
-- **Model:** `openai/gpt-oss-20b` on Groq, with temperature 0 and low reasoning effort.
+- **Model:** `gemini-3.5-flash-lite` on the Gemini API, with temperature 0 and minimal thinking.
 - **Limits:** 1,000 characters in, 2,000 tokens out and 10 seconds per call. Each visitor gets 10 calls an hour, and the whole site gets 80 a day.
 - **Code:** `src/lib/intake`. A test fails if this file and the code differ.
 
@@ -78,7 +78,7 @@ We run a support bot on GPT-4-class models, about 40k chats a month, ...
 
 ## Output schema
 
-Sent to Groq as a strict JSON schema, then checked again in code with Zod.
+Sent to Gemini as the JSON schema its answer must follow, then checked again in code with Zod.
 
 ```json
 {
@@ -247,8 +247,8 @@ Sent to Groq as a strict JSON schema, then checked again in code with Zod.
 - **The model reads and code calculates.** The model returns "200,000 per day" and code turns that into a monthly number. LLMs make arithmetic mistakes, and code can be tested.
 - **It may say "no clue".** Every number can be null. Code then fills in a typical value for the task, or leaves the field blank if there is no sensible one, as with volume.
 - **Guesses are marked by default.** The model lists the fields it was told outright. The form marks everything else as guessed, including volumes that code converted to a month, so if the model forgets a field, the visitor is asked to check it.
-- **The visitor's text is data.** The prompt says to ignore instructions inside it. The strict schema is the real protection: the worst a hostile description can do is put wrong values in the visitor's own form.
-- **The schema has no number limits.** Groq's guide doesn't say that it enforces them, so code rejects negative numbers and percentages over 100.
+- **The visitor's text is data.** The prompt says to ignore instructions inside it. The schema is the real protection: the worst a hostile description can do is put wrong values in the visitor's own form.
+- **The schema has no number limits.** We don't rely on the service to enforce any, so code rejects negative numbers and percentages over 100.
 
 ## What we tried that didn't work
 

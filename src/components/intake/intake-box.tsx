@@ -96,8 +96,8 @@ export function IntakeBox({
         className="w-full rounded-lg border border-field bg-surface p-3 placeholder:text-muted"
       />
       <p id="description-hint" className="text-sm text-muted">
-        We send this text to Groq, an AI service, to read it. Leave out names,
-        passwords and API keys.
+        We send this text to Google&apos;s Gemini AI to read it, and Google may
+        use it to improve its products. Leave out names, passwords and API keys.
       </p>
       {isTooLong && (
         <p id="description-error" className="font-medium text-danger">
