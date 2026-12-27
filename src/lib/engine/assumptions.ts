@@ -18,11 +18,13 @@ export const REQUIRED_TIER: Record<Requirement, Tier> = {
   cheapest: "basic",
 };
 
+export const ROUTING_SOURCE_URL = "https://lmsys.org/blog/2024-07-01-routellm/";
+
 /**
  * Share of requests assumed easy enough for a basic model.
  *
  * RouteLLM reached 95% of GPT-4 quality while sending 86% of MT Bench chats and
- * 46% of MMLU questions to a smaller model (https://lmsys.org/blog/2024-07-01-routellm/).
+ * 46% of MMLU questions to a smaller model (ROUTING_SOURCE_URL).
  * Chat starts well below its result. The other shares are our judgment: lower
  * where one wrong step is harder to notice or spoils later steps.
  */

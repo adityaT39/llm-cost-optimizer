@@ -29,33 +29,33 @@ For each workload:
 - statedFields: only the fields whose value the description states outright. Leave out every field you estimated, picked as the closest match or set to null. For requests, use the name requestsPerMonth. For the two percentages, use repeatedPrefixShare and canWaitShare.
 
 Models:
-- gpt-6.3-astra: OpenAI GPT-6.3 Astra
-- gpt-6.2-sol: OpenAI GPT-6.2 Sol
-- gpt-6.1-terra: OpenAI GPT-6.1 Terra
-- gpt-6-luna: OpenAI GPT-6 Luna
-- gpt-5.5: OpenAI GPT-5.5
-- gpt-5.4-mini: OpenAI GPT-5.4 mini
-- gpt-4.1: OpenAI GPT-4.1
-- claude-fable-5.2: Anthropic Claude Fable 5.2
-- claude-opus-5.6: Anthropic Claude Opus 5.6
-- claude-sonnet-5.6: Anthropic Claude Sonnet 5.6
-- claude-haiku-5.5: Anthropic Claude Haiku 5.5
-- claude-opus-4.8: Anthropic Claude Opus 4.8
-- claude-sonnet-4.6: Anthropic Claude Sonnet 4.6
-- claude-haiku-4.5: Anthropic Claude Haiku 4.5
-- gemini-4-carbon: Google Gemini 4 Carbon
-- gemini-4-neon: Google Gemini 4 Neon
-- gemini-4-hydrogen: Google Gemini 4 Hydrogen
-- gemini-3.5-flash-lite: Google Gemini 3.5 Flash-Lite
-- gemini-3.1-pro: Google Gemini 3.1 Pro (preview)
-- mistral-large-4: Mistral Mistral Large 4
-- mistral-5-flash: Mistral Mistral 5 Flash
-- mistral-5-nano: Mistral Mistral 5 Nano
-- deepseek-v4-pro: DeepSeek DeepSeek V4 Pro
-- deepseek-flash: DeepSeek DeepSeek V4.1 Flash
-- muse-spark-open: Together AI Muse Spark Open
-- muse-glimmer-30b: Together AI Muse Glimmer 30B
-- qwen3.5-9b: Together AI Qwen3.5 9B
+- gpt-6.3-astra: GPT-6.3 Astra (OpenAI)
+- gpt-6.2-sol: GPT-6.2 Sol (OpenAI)
+- gpt-6.1-terra: GPT-6.1 Terra (OpenAI)
+- gpt-6-luna: GPT-6 Luna (OpenAI)
+- gpt-5.5: GPT-5.5 (OpenAI)
+- gpt-5.4-mini: GPT-5.4 mini (OpenAI)
+- gpt-4.1: GPT-4.1 (OpenAI)
+- claude-fable-5.2: Claude Fable 5.2 (Anthropic)
+- claude-opus-5.6: Claude Opus 5.6 (Anthropic)
+- claude-sonnet-5.6: Claude Sonnet 5.6 (Anthropic)
+- claude-haiku-5.5: Claude Haiku 5.5 (Anthropic)
+- claude-opus-4.8: Claude Opus 4.8 (Anthropic)
+- claude-sonnet-4.6: Claude Sonnet 4.6 (Anthropic)
+- claude-haiku-4.5: Claude Haiku 4.5 (Anthropic)
+- gemini-4-carbon: Gemini 4 Carbon (Google)
+- gemini-4-neon: Gemini 4 Neon (Google)
+- gemini-4-hydrogen: Gemini 4 Hydrogen (Google)
+- gemini-3.5-flash-lite: Gemini 3.5 Flash-Lite (Google)
+- gemini-3.1-pro: Gemini 3.1 Pro (preview) (Google)
+- mistral-large-4: Mistral Large 4 (Mistral)
+- mistral-5-flash: Mistral 5 Flash (Mistral)
+- mistral-5-nano: Mistral 5 Nano (Mistral)
+- deepseek-v4-pro: DeepSeek V4 Pro (DeepSeek)
+- deepseek-flash: DeepSeek V4.1 Flash (DeepSeek)
+- muse-spark-open: Muse Spark Open (Together AI)
+- muse-glimmer-30b: Muse Glimmer 30B (Together AI)
+- qwen3.5-9b: Qwen3.5 9B (Together AI)
 
 Task types:
 - chat: Chat

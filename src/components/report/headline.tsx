@@ -18,8 +18,9 @@ export function Headline({ report }: { report: Report }) {
       </h1>
       {monthlySavings > 0 && (
         <p className="max-w-2xl text-muted">
-          An estimate from public list prices. Test any new model on your own
-          prompts before you switch.
+          An estimate from public list prices and the token counts you entered.
+          A new model may write longer answers, which would lower this saving,
+          so try it on a small share of your traffic before you switch.
         </p>
       )}
       {flagged.length > 0 && (

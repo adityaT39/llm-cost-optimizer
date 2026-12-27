@@ -19,8 +19,6 @@ export function SavingsMessage({
   isOwner: boolean;
 }) {
   const extra = formatMoney(report.committedCapacityMonthlySavings);
-  const isExtraWorthNaming =
-    report.committedCapacityMonthlySavings >= LOW_SAVINGS_BELOW;
   const discount = formatPercent(COMMITTED_DISCOUNT);
 
   switch (report.savingsLevel) {
@@ -48,9 +46,8 @@ export function SavingsMessage({
           <p className="mt-2 max-w-2xl">
             Meterline&apos;s gateway sends each request to the cheapest model
             that can handle it. Its committed capacity is a flat {discount} off
-            list price, on top of the savings above.
-            {isExtraWorthNaming &&
-              ` That could take up to another ${extra} a month off your optimised cost.`}
+            list price, on top of the savings above. That could take up to
+            another {extra} a month off your optimised cost.
           </p>
           {isOwner ? (
             <BookCall workload={toWorkload(report)} />

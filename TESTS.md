@@ -235,6 +235,7 @@ The form and the report.
 - The form keeps its answers after a reload
 - Missing answers are explained, and the first one gets focus
 - Large savings show Meterline prominently
+- The example names what committed capacity could save
 - Small savings are reported honestly
 - The results page without a workload points back to the form
 - Clearing the form can be undone

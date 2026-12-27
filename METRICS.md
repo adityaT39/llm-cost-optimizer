@@ -52,4 +52,4 @@ Next would be **form started**, to find where people give up.
   people came and didn't believe us. We'd stop promoting it and watch five of them read
   their report.
 - **Fewer than 1.8% of the first 300 reports lead to a call.** Finding customers this way
-  loses money. We'd drop the sales call and test self-serve signup for the gateway.
+  loses money, even if they cut only half their bill. We'd drop the sales call and test self-serve signup for the gateway.
